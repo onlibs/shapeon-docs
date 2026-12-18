@@ -647,6 +647,123 @@ Closing popups keep `data-state="closed"` until their CSS animation ends, so you
 
 ---
 
+Source: https://shapeon.onlibs.dev/guide/texts
+
+# Texts and languages
+
+Components say some words on their own: the names of buttons (`Open calendar`), messages for screen readers (`No results`), the reasons for a refused file. They are in English until you give a language, once, for the whole app.
+
+React:
+
+```tsx
+import { DatePicker } from '@shapeon/react/date-picker'
+import { FileUpload } from '@shapeon/react/file-upload'
+import { ShapeonProvider, uz } from '@shapeon/react/texts'
+
+export function Uzbek() {
+  return (
+    <ShapeonProvider texts={uz}>
+      <div className="stack">
+        <DatePicker label="Yetkazish sanasi" name="sana" defaultValue="2026-12-18" />
+        <FileUpload label="Hujjat" name="hujjat" maxFileSize={5_000_000} />
+      </div>
+    </ShapeonProvider>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { DatePicker } from '@shapeon/vue/date-picker'
+import { FileUpload } from '@shapeon/vue/file-upload'
+import { ShapeonProvider, uz } from '@shapeon/vue/texts'
+</script>
+
+<template>
+  <ShapeonProvider :texts="uz">
+    <div class="stack">
+      <DatePicker label="Yetkazish sanasi" name="sana" default-value="2026-12-18" />
+      <FileUpload label="Hujjat" name="hujjat" :max-file-size="5_000_000" />
+    </div>
+  </ShapeonProvider>
+</template>
+```
+
+## One language for the whole app
+
+Put `ShapeonProvider` around the app with a language: `uz` (Uzbek, Latin script), `ru` (Russian) or `en` (English, the default).
+
+```tsx [React]
+import { ShapeonProvider, uz } from '@shapeon/react/texts'
+
+<ShapeonProvider texts={uz}>
+  <App />
+</ShapeonProvider>
+```
+
+```vue [Vue]
+<script setup lang="ts">
+import { ShapeonProvider, uz } from '@shapeon/vue/texts'
+</script>
+
+<template>
+  <ShapeonProvider :texts="uz">
+    <RouterView />
+  </ShapeonProvider>
+</template>
+```
+
+A language also sets `locale`: how dates, numbers and file sizes are written. `locale` on the provider changes only that, such as `uz` words with `ru-RU` dates and numbers. `locale` alone gives no words: for Uzbek dates in every browser, give `texts={uz}`.
+
+## Some words of your own
+
+Give only the words you want changed; the others stay. They go over the language above them, so a provider inside another changes only part of a page.
+
+```tsx [React]
+<ShapeonProvider texts={uz}>
+  <ShapeonProvider texts={{ fileUpload: { choose: () => 'rasm tanlang' } }}>
+    <PhotoForm />
+  </ShapeonProvider>
+</ShapeonProvider>
+```
+
+```vue [Vue]
+<ShapeonProvider :texts="uz">
+  <ShapeonProvider :texts="{ fileUpload: { choose: () => 'rasm tanlang' } }">
+    <PhotoForm />
+  </ShapeonProvider>
+</ShapeonProvider>
+```
+
+A prop of one component wins over both, as before: `triggerLabel`, `emptyLabel`, `previousLabel` and the like. Use props for words of one place, and the provider for words of the app.
+
+Words with a number in them are functions, so each language can say them its own way: `results: (count) => ...` gives `1 результат`, `2 результата`, `5 результатов` in Russian. The type `Texts` lists every word, with what it is for.
+
+## Dates in every browser
+
+Browsers do not know every language equally. Chromium, the engine of Chrome, Edge and Yandex Browser, has no Uzbek dates: it writes the months as `M12` and the days in English. Russian is written `пт` in one browser and `Пт` in another. A server can write a date unlike the browser, and the page then changes when it loads.
+
+So the `uz` and `ru` languages carry their own calendar: the names of the months and days, the heading of a month and the shape of a typed day. A date picker in these languages is the same in every browser and on the server:
+
+| | `uz` | `ru` |
+|---|---|---|
+| A typed day | `18.12.2026` | `18.12.2026` |
+| An empty input | `kk.oo.yyyy` | `дд.мм.гггг` |
+| A month | `Dekabr 2026` | `Декабрь 2026` |
+| The week starts on | Monday (`Du`) | Monday (`Пн`) |
+
+Your own language can carry a calendar too, in `datePicker.words`. Without one, the browser's `Intl` names the months and days, which works well for languages that every browser knows, such as English or German.
+
+A date picker with its own `locale` of another language, such as `locale="de"` inside Uzbek words, takes German dates from the browser and keeps the Uzbek words for its buttons.
+
+## Without a framework
+
+The languages are plain objects in `@shapeon/core` (`en`, `uz`, `ru`), with `withTexts(base, words)` to put words over a language. A future adapter for another framework takes them as they are.
+
+---
+
 Source: https://shapeon.onlibs.dev/guide/ssr
 
 # Server rendering
@@ -2966,11 +3083,11 @@ A whole combobox in one element. ARIA attributes, `tabIndex`, `autoFocus` and fo
 | `openOnClick` | `boolean` | Opens the list on a click in the input. Default true. |
 | `placement` | `SelectPlacement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the list, in pixels. Default 8. |
-| `triggerLabel` | `string` | The name of the button that opens the list. Default `Show suggestions`. |
-| `clearLabel` | `string` | The name of the button that clears the value. Default `Clear`. |
-| `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default `No results`. |
-| `loadingLabel` | `string` | Said to screen readers while results load. Default `Loading results`. |
-| `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default `{count} results`. |
+| `triggerLabel` | `string` | The name of the button that opens the list. Default: the provider's texts, else `Show suggestions`. |
+| `clearLabel` | `string` | The name of the button that clears the value. Default: the provider's texts, else `Clear`. |
+| `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default: the provider's texts, else `No results`. |
+| `loadingLabel` | `string` | Said to screen readers while results load. Default: the provider's texts, else `Loading results`. |
+| `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -3010,11 +3127,11 @@ A whole combobox in one element. ARIA attributes, `tabindex`, `autofocus`, `@foc
 | `openOnClick` | `boolean` | Opens the list on a click in the input. Default true. |
 | `placement` | `SelectPlacement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the list, in pixels. Default 8. |
-| `triggerLabel` | `string` | The name of the button that opens the list. Default `Show suggestions`. |
-| `clearLabel` | `string` | The name of the button that clears the value. Default `Clear`. |
-| `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default `No results`. |
-| `loadingLabel` | `string` | Said to screen readers while results load. Default `Loading results`. |
-| `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default `{count} results`. |
+| `triggerLabel` | `string` | The name of the button that opens the list. Default: the provider's texts, else `Show suggestions`. |
+| `clearLabel` | `string` | The name of the button that clears the value. Default: the provider's texts, else `Clear`. |
+| `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default: the provider's texts, else `No results`. |
+| `loadingLabel` | `string` | Said to screen readers while results load. Default: the provider's texts, else `Loading results`. |
+| `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
 | `autofocus` | `boolean` | Focuses the input when the page opens. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
@@ -3042,11 +3159,11 @@ React:
 | `openOnClick` | `boolean` | Opens the list on a click in the input. Default true. |
 | `placement` | `SelectPlacement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the list, in pixels. Default 8. |
-| `triggerLabel` | `string` | The name of the button that opens the list. Default `Show suggestions`. |
-| `clearLabel` | `string` | The name of the button that clears the value. Default `Clear`. |
-| `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default `No results`. |
-| `loadingLabel` | `string` | Said to screen readers while results load. Default `Loading results`. |
-| `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default `{count} results`. |
+| `triggerLabel` | `string` | The name of the button that opens the list. Default: the provider's texts, else `Show suggestions`. |
+| `clearLabel` | `string` | The name of the button that clears the value. Default: the provider's texts, else `Clear`. |
+| `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default: the provider's texts, else `No results`. |
+| `loadingLabel` | `string` | Said to screen readers while results load. Default: the provider's texts, else `Loading results`. |
+| `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -3082,11 +3199,11 @@ Vue:
 | `openOnClick` | `boolean` | Opens the list on a click in the input. Default true. |
 | `placement` | `SelectPlacement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the list, in pixels. Default 8. |
-| `triggerLabel` | `string` | The name of the button that opens the list. Default `Show suggestions`. |
-| `clearLabel` | `string` | The name of the button that clears the value. Default `Clear`. |
-| `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default `No results`. |
-| `loadingLabel` | `string` | Said to screen readers while results load. Default `Loading results`. |
-| `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default `{count} results`. |
+| `triggerLabel` | `string` | The name of the button that opens the list. Default: the provider's texts, else `Show suggestions`. |
+| `clearLabel` | `string` | The name of the button that clears the value. Default: the provider's texts, else `Clear`. |
+| `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default: the provider's texts, else `No results`. |
+| `loadingLabel` | `string` | Said to screen readers while results load. Default: the provider's texts, else `Loading results`. |
+| `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
 ### ComboboxLabel
@@ -3706,7 +3823,7 @@ The value is an ISO date, `'2026-12-18'`, or `null` for none. It has no time and
 
 ### Typing a date
 
-The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`), in the Gregorian calendar with Latin digits. Typed text is read when focus leaves the input or on Enter: the day, month and four-digit year in the order of `locale`, or an ISO date. Read strictly, nothing is guessed:
+The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`), in the Gregorian calendar with Latin digits. In Uzbek and Russian it is `18.12.2026`, the same in every browser (see [Texts and languages](https://shapeon.onlibs.dev/guide/texts#dates-in-every-browser)). Typed text is read when focus leaves the input or on Enter: the day, month and four-digit year in the order of `locale`, or an ISO date. Read strictly, nothing is guessed:
 
 - a real day becomes the value, moved inside `min` and `max`;
 - an empty input makes the value `null`;
@@ -3768,7 +3885,7 @@ const stay = ref<DateRange | null>(null)
 
 ### The calendar
 
-The calendar shows the days of a month; the button with the month's name turns it to the months of a year, then the years of a decade. It closes once a day (or the end of a range) is chosen; `closeOnSelect` turns that off. `startOfWeek` sets the first day of a week: `0` for Sunday (the default), `1` for Monday.
+The calendar shows the days of a month; the button with the month's name turns it to the months of a year, then the years of a decade. It closes once a day (or the end of a range) is chosen; `closeOnSelect` turns that off. `startOfWeek` sets the first day of a week: `0` for Sunday, `1` for Monday. By default it comes from `locale`: Sunday in `en-US`, Monday in `uz`, `ru` and most of Europe.
 
 The calendar is drawn only in the browser, so "today" is the reader's day, not the server's.
 
@@ -3795,7 +3912,7 @@ In the calendar:
 | Enter, Space | Chooses the day. |
 | Esc | Closes the calendar; focus goes back to the input. |
 
-The days are a `grid`, each cell named with its whole date. The two inputs of a range are a group named by the label, and are called `Start date` and `End date` (`startLabel`, `endLabel`). The buttons are named `Open calendar`, `Previous month`, `Next month` and `Clear`; `triggerLabel`, `prevLabel`, `nextLabel` and `clearLabel` change that.
+The days are a `grid`, each cell named with its whole date. The two inputs of a range are a group named by the label, and are called `Start date` and `End date` (`startLabel`, `endLabel`). The buttons are named `Open calendar`, `Previous month`, `Next month` and `Clear`, or in the language of [`ShapeonProvider`](https://shapeon.onlibs.dev/guide/texts); `triggerLabel`, `prevLabel`, `nextLabel` and `clearLabel` change that for one picker.
 
 ## Styling
 
@@ -3838,16 +3955,16 @@ A whole date picker in one element: a label, an input, a button and the calendar
 | `min` | `string` | The first day that can be chosen, as `2026-01-31`. |
 | `max` | `string` | The last day that can be chosen, as `2026-12-31`. |
 | `isDateUnavailable` | `(date: IsoDate) => boolean` | Days that cannot be chosen, such as holidays: gets each day as `2026-12-18`. |
-| `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default `en-US`: the server and the browser write the same. |
-| `startOfWeek` | `number` | The first day of a week in the calendar: 0 for Sunday, 1 for Monday. Default: Sunday. |
+| `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default: the provider's, else `en-US`. Not the browser's: the server and the browser write the same. |
+| `startOfWeek` | `number` | The first day of a week: 0 for Sunday, 1 for Monday. Default: from `locale`, Monday in `uz` and `ru`. |
 | `closeOnSelect` | `boolean` | Closes the calendar once a day (or a range) is chosen. Default true. |
 | `placeholder` | `string` | Shown while the input is empty. Default: the shape of a date in `locale`, `mm/dd/yyyy`. |
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
-| `triggerLabel` | `string` | The name of the button that opens the calendar. Default `Open calendar`. |
-| `prevLabel` | `string` | The name of the button to the month (or year, or decade) before. Default `Previous month`… |
-| `nextLabel` | `string` | The name of the button to the month (or year, or decade) after. Default `Next month`… |
-| `clearLabel` | `string` | The name of the button that empties the value. Default `Clear`. |
+| `triggerLabel` | `string` | The name of the button that opens the calendar. Default: the provider's texts, else `Open calendar`. |
+| `prevLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `nextLabel` | `string` | One name of the button to the month, year or decade after. Default: the provider's texts, by view. |
+| `clearLabel` | `string` | The name of the button that empties the value. Default: the provider's texts, else `Clear`. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
@@ -3879,16 +3996,16 @@ Holds the state of one day. Renders a `<div>` with the hidden input that sends i
 | `min` | `string` | The first day that can be chosen, as `2026-01-31`. |
 | `max` | `string` | The last day that can be chosen, as `2026-12-31`. |
 | `isDateUnavailable` | `(date: IsoDate) => boolean` | Days that cannot be chosen, such as holidays: gets each day as `2026-12-18`. |
-| `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default `en-US`: the server and the browser write the same. |
-| `startOfWeek` | `number` | The first day of a week in the calendar: 0 for Sunday, 1 for Monday. Default: Sunday. |
+| `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default: the provider's, else `en-US`. Not the browser's: the server and the browser write the same. |
+| `startOfWeek` | `number` | The first day of a week: 0 for Sunday, 1 for Monday. Default: from `locale`, Monday in `uz` and `ru`. |
 | `closeOnSelect` | `boolean` | Closes the calendar once a day (or a range) is chosen. Default true. |
 | `placeholder` | `string` | Shown while the input is empty. Default: the shape of a date in `locale`, `mm/dd/yyyy`. |
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
-| `triggerLabel` | `string` | The name of the button that opens the calendar. Default `Open calendar`. |
-| `prevLabel` | `string` | The name of the button to the month (or year, or decade) before. Default `Previous month`… |
-| `nextLabel` | `string` | The name of the button to the month (or year, or decade) after. Default `Next month`… |
-| `clearLabel` | `string` | The name of the button that empties the value. Default `Clear`. |
+| `triggerLabel` | `string` | The name of the button that opens the calendar. Default: the provider's texts, else `Open calendar`. |
+| `prevLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `nextLabel` | `string` | One name of the button to the month, year or decade after. Default: the provider's texts, by view. |
+| `clearLabel` | `string` | The name of the button that empties the value. Default: the provider's texts, else `Clear`. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
@@ -3916,23 +4033,23 @@ Holds the state of a range. The parts of DatePicker work inside it.
 | `defaultValue` | `DateRange \| null` | Chosen at first, when `value` is not set. A form reset returns to it. |
 | `startName` | `string` | Sends the first day with the form under this name. |
 | `endName` | `string` | Sends the last day with the form under this name. |
-| `startLabel` | `string` | The name of the input of the first day. Default `Start date`. |
-| `endLabel` | `string` | The name of the input of the last day. Default `End date`. |
+| `startLabel` | `string` | The name of the input of the first day. Default: the provider's texts, else `Start date`. |
+| `endLabel` | `string` | The name of the input of the last day. Default: the provider's texts, else `End date`. |
 | `open` | `boolean` | Whether the calendar is open. Set it together with `onOpenChange` to control it. |
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
 | `min` | `string` | The first day that can be chosen, as `2026-01-31`. |
 | `max` | `string` | The last day that can be chosen, as `2026-12-31`. |
 | `isDateUnavailable` | `(date: IsoDate) => boolean` | Days that cannot be chosen, such as holidays: gets each day as `2026-12-18`. |
-| `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default `en-US`: the server and the browser write the same. |
-| `startOfWeek` | `number` | The first day of a week in the calendar: 0 for Sunday, 1 for Monday. Default: Sunday. |
+| `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default: the provider's, else `en-US`. Not the browser's: the server and the browser write the same. |
+| `startOfWeek` | `number` | The first day of a week: 0 for Sunday, 1 for Monday. Default: from `locale`, Monday in `uz` and `ru`. |
 | `closeOnSelect` | `boolean` | Closes the calendar once a day (or a range) is chosen. Default true. |
 | `placeholder` | `string` | Shown while the input is empty. Default: the shape of a date in `locale`, `mm/dd/yyyy`. |
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
-| `triggerLabel` | `string` | The name of the button that opens the calendar. Default `Open calendar`. |
-| `prevLabel` | `string` | The name of the button to the month (or year, or decade) before. Default `Previous month`… |
-| `nextLabel` | `string` | The name of the button to the month (or year, or decade) after. Default `Next month`… |
-| `clearLabel` | `string` | The name of the button that empties the value. Default `Clear`. |
+| `triggerLabel` | `string` | The name of the button that opens the calendar. Default: the provider's texts, else `Open calendar`. |
+| `prevLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `nextLabel` | `string` | One name of the button to the month, year or decade after. Default: the provider's texts, by view. |
+| `clearLabel` | `string` | The name of the button that empties the value. Default: the provider's texts, else `Clear`. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
@@ -4061,23 +4178,23 @@ A whole date range picker in one element: a label, two inputs, a button and the 
 | `defaultValue` | `DateRange \| null` | Chosen at first, when `value` is not set. A form reset returns to it. |
 | `startName` | `string` | Sends the first day with the form under this name. |
 | `endName` | `string` | Sends the last day with the form under this name. |
-| `startLabel` | `string` | The name of the input of the first day. Default `Start date`. |
-| `endLabel` | `string` | The name of the input of the last day. Default `End date`. |
+| `startLabel` | `string` | The name of the input of the first day. Default: the provider's texts, else `Start date`. |
+| `endLabel` | `string` | The name of the input of the last day. Default: the provider's texts, else `End date`. |
 | `open` | `boolean` | Whether the calendar is open. Set it together with `onOpenChange` to control it. |
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
 | `min` | `string` | The first day that can be chosen, as `2026-01-31`. |
 | `max` | `string` | The last day that can be chosen, as `2026-12-31`. |
 | `isDateUnavailable` | `(date: IsoDate) => boolean` | Days that cannot be chosen, such as holidays: gets each day as `2026-12-18`. |
-| `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default `en-US`: the server and the browser write the same. |
-| `startOfWeek` | `number` | The first day of a week in the calendar: 0 for Sunday, 1 for Monday. Default: Sunday. |
+| `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default: the provider's, else `en-US`. Not the browser's: the server and the browser write the same. |
+| `startOfWeek` | `number` | The first day of a week: 0 for Sunday, 1 for Monday. Default: from `locale`, Monday in `uz` and `ru`. |
 | `closeOnSelect` | `boolean` | Closes the calendar once a day (or a range) is chosen. Default true. |
 | `placeholder` | `string` | Shown while the input is empty. Default: the shape of a date in `locale`, `mm/dd/yyyy`. |
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
-| `triggerLabel` | `string` | The name of the button that opens the calendar. Default `Open calendar`. |
-| `prevLabel` | `string` | The name of the button to the month (or year, or decade) before. Default `Previous month`… |
-| `nextLabel` | `string` | The name of the button to the month (or year, or decade) after. Default `Next month`… |
-| `clearLabel` | `string` | The name of the button that empties the value. Default `Clear`. |
+| `triggerLabel` | `string` | The name of the button that opens the calendar. Default: the provider's texts, else `Open calendar`. |
+| `prevLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `nextLabel` | `string` | One name of the button to the month, year or decade after. Default: the provider's texts, by view. |
+| `clearLabel` | `string` | The name of the button that empties the value. Default: the provider's texts, else `Clear`. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
@@ -4319,8 +4436,8 @@ A whole number input in one element. ARIA attributes, `tabIndex`, `autoFocus` an
 | `formatOptions` | `Intl.NumberFormatOptions` | How the number is written, as for `Intl.NumberFormat`: a currency, a percent, the digits after the point. The form still gets the plain number. |
 | `locale` | `string` | The language of the number, as for `Intl.NumberFormat`. Default `en-US`: the server and the browser write the same. |
 | `placeholder` | `string` | Shown while the input is empty. |
-| `incrementLabel` | `string` | Name of the button that adds. Default `Increase`. |
-| `decrementLabel` | `string` | Name of the button that takes away. Default `Decrease`. |
+| `incrementLabel` | `string` | Name of the button that adds. Default: the provider's texts, else `Increase`. |
+| `decrementLabel` | `string` | Name of the button that takes away. Default: the provider's texts, else `Decrease`. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -4353,8 +4470,8 @@ Holds the state. Renders a `<div>`, with the hidden input that sends the number.
 | `formatOptions` | `Intl.NumberFormatOptions` | How the number is written, as for `Intl.NumberFormat`: a currency, a percent, the digits after the point. The form still gets the plain number. |
 | `locale` | `string` | The language of the number, as for `Intl.NumberFormat`. Default `en-US`: the server and the browser write the same. |
 | `placeholder` | `string` | Shown while the input is empty. |
-| `incrementLabel` | `string` | Name of the button that adds. Default `Increase`. |
-| `decrementLabel` | `string` | Name of the button that takes away. Default `Decrease`. |
+| `incrementLabel` | `string` | Name of the button that adds. Default: the provider's texts, else `Increase`. |
+| `decrementLabel` | `string` | Name of the button that takes away. Default: the provider's texts, else `Decrease`. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -4996,7 +5113,7 @@ A file outside the limits is not taken, and the others are. The simple form list
 | `TOO_MANY_FILES` | Only one file. / No more than 3 files. |
 | `FILE_EXISTS` | Already added. |
 
-For your own words, read `rejected` from the change handler or the hook, and show them yourself.
+In Uzbek or Russian, or in your own words, give them once with [`ShapeonProvider`](https://shapeon.onlibs.dev/guide/texts). To show the reasons your own way, read `rejected` from the change handler or the hook.
 
 ### Your own list
 
@@ -5801,8 +5918,8 @@ A whole dialog with two buttons. Focus starts on the one that cancels, and a cli
 | Prop | Type | Description |
 |---|---|---|
 | `onConfirm` | `() => unknown` | Called when the user agrees. A promise keeps the dialog open, with a working button, until it is done. Return `false`, or a promise of it, to keep the dialog open after that too, for example to show an error in `children`. It also stays open if the promise fails. That error is not caught here: it reaches the app as an unhandled rejection. |
-| `confirmLabel` | `ReactNode` | Default `Confirm`. Better is the action itself: `Delete`. |
-| `cancelLabel` | `ReactNode` | Default `Cancel`. |
+| `confirmLabel` | `ReactNode` | Default: the provider's texts, else `Confirm`. Better is the action itself: `Delete`. |
+| `cancelLabel` | `ReactNode` | Default: the provider's texts, else `Cancel`. |
 | `confirmProps` | `Omit<ButtonProps, "as">` | Attributes of the button that confirms, such as `className`. |
 | `cancelProps` | `Omit<ButtonProps, "as">` | Attributes of the button that cancels. |
 | `title` (required) | `ReactNode` | The heading of the dialog; it names the dialog for screen readers. |
@@ -6551,8 +6668,8 @@ The place where the toasts appear. Put one on the page, near its root, and keep 
 | `children` | `(toast: ToastData) => ReactNode` | Draws one toast, with a `ToastRoot` around it. Default: `<ToastRoot />`. |
 | `toaster` | `ToastStore` | Whose messages to show. Default: those of `toaster`. |
 | `placement` | `ToasterPlacement` | Default `bottom-end`. The newest toast is the nearest to the edge. |
-| `label` | `string` | The name of the region for screen readers. Default `Notifications`. |
-| `closeLabel` | `string` | The name of the button that closes a toast. Default `Close`. |
+| `label` | `string` | The name of the region for screen readers. Default: the provider's texts, else `Notifications`. |
+| `closeLabel` | `string` | The name of the button that closes a toast. Default: the provider's texts, else `Close`. |
 | `duration` | `number` | Milliseconds on the screen. Default 5000. `Infinity` or `0`: until it is closed. |
 | `max` | `number` | How many are on the screen at once; the others wait for their turn. Default 5. |
 | `hotkey` | `string \| false` | Keys that move the focus to the toasts, and Escape moves it back. Default `Alt+T`. |
@@ -7115,10 +7232,10 @@ A whole pagination in one element.
 | `boundaries` | `number` | How many pages are always shown at the start and at the end. Default 1. |
 | `href` | `string \| ((page: number) => string)` | Makes links instead of buttons, which search engines follow: `href="?page={page}"`, or a function. The address then decides the page: give it back as `page`. |
 | `disabled` | `boolean` | Nothing can be pressed, for example while a page loads. The focus stays. |
-| `label` | `string` | The name of the whole for screen readers. Default `Pagination`. |
-| `previousLabel` | `string` | Default `Previous page`. |
-| `nextLabel` | `string` | Default `Next page`. |
-| `pageLabel` | `string` | The name of one page. Default `Page {page}`. |
+| `label` | `string` | The name of the whole for screen readers. Default: the provider's texts, else `Pagination`. |
+| `previousLabel` | `string` | Default: the provider's texts, else `Previous page`. |
+| `nextLabel` | `string` | Default: the provider's texts, else `Next page`. |
+| `pageLabel` | `string` | The name of one page. Default: the provider's texts, else `Page {page}`. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -7142,10 +7259,10 @@ Holds the state. Renders a `<nav>`; without children it shows the arrows and the
 | `boundaries` | `number` | How many pages are always shown at the start and at the end. Default 1. |
 | `href` | `string \| ((page: number) => string)` | Makes links instead of buttons, which search engines follow: `href="?page={page}"`, or a function. The address then decides the page: give it back as `page`. |
 | `disabled` | `boolean` | Nothing can be pressed, for example while a page loads. The focus stays. |
-| `label` | `string` | The name of the whole for screen readers. Default `Pagination`. |
-| `previousLabel` | `string` | Default `Previous page`. |
-| `nextLabel` | `string` | Default `Next page`. |
-| `pageLabel` | `string` | The name of one page. Default `Page {page}`. |
+| `label` | `string` | The name of the whole for screen readers. Default: the provider's texts, else `Pagination`. |
+| `previousLabel` | `string` | Default: the provider's texts, else `Previous page`. |
+| `nextLabel` | `string` | Default: the provider's texts, else `Next page`. |
+| `pageLabel` | `string` | The name of one page. Default: the provider's texts, else `Page {page}`. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -7342,7 +7459,7 @@ Whole breadcrumbs in one element.
 | `linkAs` | `ElementType` | The link of your router, which takes `href`. Default `a`. |
 | `separator` | `ReactNode` | Drawn between the steps. Default `/`. |
 | `items` | `readonly BreadcrumbsItemData[]` | The way to the current page, from the start. |
-| `label` | `string` | The name of the whole for screen readers. Default `Breadcrumb`. |
+| `label` | `string` | The name of the whole for screen readers. Default: the provider's texts, else `Breadcrumb`. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -7360,7 +7477,7 @@ Renders a `<nav>`; without children it shows `items`, the last one as the curren
 | `linkAs` | `ElementType` | The link of your router, which takes `href`. Default `a`. |
 | `separator` | `ReactNode` | Drawn between the steps. Default `/`. |
 | `items` | `readonly BreadcrumbsItemData[]` | The way to the current page, from the start. |
-| `label` | `string` | The name of the whole for screen readers. Default `Breadcrumb`. |
+| `label` | `string` | The name of the whole for screen readers. Default: the provider's texts, else `Breadcrumb`. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -7915,6 +8032,7 @@ Complex inputs, for apps with many forms.
 - **MultiSelect**: several choices from a list, sent under one `name` in the order of the items. The list stays open while you pick.
 - **DatePicker** and **DateRangePicker**: a day or a range, typed or chosen in a calendar. The value and the form get ISO dates (`2026-12-18`), the same day in every time zone; typed text is read strictly, in the order of the locale.
 - **FileUpload**: files dropped on a zone or picked, with limits by kind, number and size, and a reason for each refused file. The files go with the form.
+- **Texts and languages**: every component in Uzbek, Russian or your own words, from one `ShapeonProvider`. Uzbek and Russian dates are the same in every browser and on the server, also in Chromium, which has no Uzbek dates of its own.
 
 ## 0.1
 

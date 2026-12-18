@@ -10,6 +10,7 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [Core concepts](https://shapeon.onlibs.dev/guide/concepts): The three ways to use a component, how values and change handlers work, items, the as prop, and events.
 - [Forms](https://shapeon.onlibs.dev/guide/forms): How Shapeon controls work with a plain form - names, what is sent, reset, required, read-only, errors and validation libraries.
 - [Styling](https://shapeon.onlibs.dev/guide/styling): Style Shapeon parts with data attributes, classes or Tailwind. The attributes, the states, and the CSS variables for popups.
+- [Texts and languages](https://shapeon.onlibs.dev/guide/texts): Put every component in Uzbek, Russian or your own words from one place. Dates, numbers and sizes follow the language, the same in every browser and on the server.
 - [Server rendering](https://shapeon.onlibs.dev/guide/ssr): Shapeon in Next.js server components and in Nuxt - what renders on the server, and where a client component is needed.
 - [Accessibility](https://shapeon.onlibs.dev/guide/accessibility): What Shapeon does for keyboard and screen reader users, what you still have to do, and how it is tested.
 - [Working with AI](https://shapeon.onlibs.dev/guide/ai): Docs for AI coding assistants - llms.txt and llms-full.txt, built from the same sources as these pages.
