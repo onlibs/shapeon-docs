@@ -1,12 +1,12 @@
 # Shapeon
 
-> Headless, accessible UI components for React and Vue, with one core. Not on npm yet: the API may change before 1.0.
+> Headless, accessible UI components on one framework-free core, with adapters for React and Vue today. Not on npm yet: the API may change before 1.0.
 
 Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 
 ## Guide
 
-- [Getting started](https://shapeon.onlibs.dev/guide/getting-started): Install Shapeon, import one component, and build a first form in React or Vue.
+- [Getting started](https://shapeon.onlibs.dev/guide/getting-started): Install Shapeon for your framework, import one component, and build a first form.
 - [Core concepts](https://shapeon.onlibs.dev/guide/concepts): The three ways to use a component, how values and change handlers work, items, the as prop, and events.
 - [Forms](https://shapeon.onlibs.dev/guide/forms): How Shapeon controls work with a plain form - names, what is sent, reset, required, read-only, errors and validation libraries.
 - [Styling](https://shapeon.onlibs.dev/guide/styling): Style Shapeon parts with data attributes, classes or Tailwind. The attributes, the states, and the CSS variables for popups.

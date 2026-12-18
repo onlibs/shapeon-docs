@@ -1,6 +1,6 @@
 # Shapeon
 
-Headless, accessible UI components for React and Vue, with one core. Import each component from its own entry point: `@shapeon/react/<name>` or `@shapeon/vue/<name>`.
+Headless, accessible UI components on one framework-free core. Import each component from its own entry point of your framework's adapter: `@shapeon/react/<name>`, `@shapeon/vue/<name>`.
 
 ---
 
@@ -25,7 +25,9 @@ pnpm add @shapeon/react
 pnpm add @shapeon/vue
 ```
 
-React 18 and newer, and Vue 3.5 and newer, are supported.
+React 18 and newer, and Vue 3.5 and newer, are supported. The behaviour lives in `@shapeon/core`, which needs no framework: adapters for others can follow on it (see the [roadmap](https://shapeon.onlibs.dev/roadmap)).
+
+Pick your framework in the bar at the top: the code tabs and the API tables follow it.
 
 ## Import a component
 
@@ -66,7 +68,14 @@ export function FirstForm() {
       <Field label="Name" description="As on your passport.">
         <Input name="name" required />
       </Field>
-      <Select label="City" name="city" items={cities} value={city} onValueChange={setCity} />
+      <Select
+        label="City"
+        name="city"
+        placeholder="Choose a city"
+        items={cities}
+        value={city}
+        onValueChange={setCity}
+      />
       <Button type="submit">Send</Button>
       <output>{sent}</output>
     </form>
@@ -99,7 +108,7 @@ function send(event: Event) {
     <Field label="Name" description="As on your passport.">
       <Input name="name" required />
     </Field>
-    <Select v-model="city" label="City" name="city" :items="cities" />
+    <Select v-model="city" label="City" name="city" placeholder="Choose a city" :items="cities" />
     <Button type="submit">Send</Button>
     <output>{{ sent }}</output>
   </form>
@@ -270,7 +279,7 @@ const city = ref<number | null>(null)
 </template>
 ```
 
-Parts have the same names in React and Vue: `SelectRoot`, `SelectTrigger`, `SelectItem`. They are separate exports, not `Select.Root`, because dotted names do not work in React server components.
+Parts have the same names in every adapter: `SelectRoot`, `SelectTrigger`, `SelectItem`. They are separate exports, not `Select.Root`, because dotted names do not work in React server components.
 
 ### 3. The hook
 
@@ -544,7 +553,7 @@ Source: https://shapeon.onlibs.dev/guide/styling
 
 # Styling
 
-Shapeon ships no styles. Every part tells your CSS what it is and what state it is in, the same way in React and Vue, so one stylesheet works for both.
+Shapeon ships no styles. Every part tells your CSS what it is and what state it is in, the same way in every adapter, so one stylesheet works for React and for Vue alike.
 
 **A ready-made look is coming:**
 A default kit with finished styles is planned once all the components are done. See the [roadmap](https://shapeon.onlibs.dev/roadmap).
@@ -1719,6 +1728,7 @@ For apps with many forms.
 |---|---|
 | 0.3 Table | DataTable: sorting, selection, pages. The largest piece: Zag has no table, TanStack Table will be tried. |
 | Kit | A finished, good-looking style for every component, and the components that are only looks: Card, Tag, Skeleton, EmptyState. |
+| More frameworks | Adapters on the same core, such as plain JavaScript and Angular. The core already runs without a framework, so a new adapter does not change it. |
 | 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
 
 Also planned before 1.0: an MCP server for AI assistants (`@shapeon/mcp`), and checks with VoiceOver and NVDA by hand.
