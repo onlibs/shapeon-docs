@@ -32,6 +32,7 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [NumberInput](https://shapeon.onlibs.dev/components/number-input): A number, or null when empty. Limits, steps and Intl formatting such as currency; the form gets the plain number, whatever the screen shows.
 - [MaskInput](https://shapeon.onlibs.dev/components/mask-input): Text in a fixed shape, such as a phone or a card number. The value and the form get only the typed characters; an unfinished mask stops the form.
 - [PinInput](https://shapeon.onlibs.dev/components/pin-input): A code in boxes, such as one from an SMS. SMS autofill, paste of the whole code, auto submit, and the form gets the whole code.
+- [FileUpload](https://shapeon.onlibs.dev/components/file-upload): Take files dropped on a zone or picked with the browser's file picker. Limits by kind, number and size with a reason for each refused file, and the files go with the form.
 - [Dialog](https://shapeon.onlibs.dev/components/dialog): A window over the page. Keeps focus inside and gives it back, closes on Escape, ignores clicks while it closes, and works from server components.
 - [ConfirmDialog](https://shapeon.onlibs.dev/components/confirm-dialog): A question before an action, with two buttons. Stays open while the work runs, and stays open with the error when the work fails.
 - [Menu](https://shapeon.onlibs.dev/components/menu): A list of actions behind a button, with groups, checkbox and radio items, and menus inside menus. The simple form is the button itself, so it works in server components.
