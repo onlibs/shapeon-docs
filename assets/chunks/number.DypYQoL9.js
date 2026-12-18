@@ -1,0 +1,1 @@
+const{min:c,max:l}=Math,o=n=>Number.isNaN(n),a=n=>o(n)?0:n,u=(n,t,e)=>{const s=a(n);return(t==null||s>=t)&&(e==null||s<=e)},r=(n,t,e)=>c(l(a(n),t),e),i=(n,t,e)=>n[t]===e?n:[...n.slice(0,t),e,...n.slice(t+1)],N=n=>typeof n=="number"?`${n}px`:n;export{r as c,u as i,i as s,N as t};

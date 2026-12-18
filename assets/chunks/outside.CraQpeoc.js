@@ -1,1 +1,0 @@
-import{g as s}from"./event.DBiUGkS1.js";const n={},i=()=>document.body.hasAttribute("data-inert");function d(t){var a;const o=s(t.detail.originalEvent);(a=o==null?void 0:o.closest)!=null&&a.call(o,'[data-shapeon~="toaster"]')&&t.preventDefault()}export{i,d as k,n as m};
