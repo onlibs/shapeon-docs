@@ -27,6 +27,7 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [Switch](https://shapeon.onlibs.dev/components/switch): An on-or-off setting that takes effect at once. Always true or false, sends its value with a form, and screen readers hear it as a switch.
 - [Select](https://shapeon.onlibs.dev/components/select): Choose one item from a list. Sends the item's value with a form, works with the keyboard and screen readers, and comes as one element, as parts or as a hook.
 - [Combobox](https://shapeon.onlibs.dev/components/combobox): Choose one item by typing a part of its label. Search that ignores case, marks and the kind of apostrophe, results from a server, and the item's value in the form.
+- [MultiSelect](https://shapeon.onlibs.dev/components/multi-select): Choose several items from a list. Sends every selected value under one name, keeps them in the order of the items, and stays open while you pick.
 - [NumberInput](https://shapeon.onlibs.dev/components/number-input): A number, or null when empty. Limits, steps and Intl formatting such as currency; the form gets the plain number, whatever the screen shows.
 - [MaskInput](https://shapeon.onlibs.dev/components/mask-input): Text in a fixed shape, such as a phone or a card number. The value and the form get only the typed characters; an unfinished mask stops the form.
 - [PinInput](https://shapeon.onlibs.dev/components/pin-input): A code in boxes, such as one from an SMS. SMS autofill, paste of the whole code, auto submit, and the form gets the whole code.

@@ -798,6 +798,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Switch](https://shapeon.onlibs.dev/components/switch) | `switch` | On or off, taking effect at once. |
 | [Select](https://shapeon.onlibs.dev/components/select) | `select` | One choice from a list. |
 | [Combobox](https://shapeon.onlibs.dev/components/combobox) | `combobox` | One choice from a long list, found by typing. |
+| [MultiSelect](https://shapeon.onlibs.dev/components/multi-select) | `multi-select` | Several choices from a list. |
 | [NumberInput](https://shapeon.onlibs.dev/components/number-input) | `number-input` | A number, with limits and formatting. |
 | [MaskInput](https://shapeon.onlibs.dev/components/mask-input) | `mask-input` | Text in a fixed shape: a phone, a card. |
 | [PinInput](https://shapeon.onlibs.dev/components/pin-input) | `pin-input` | A code in boxes, such as one from an SMS. |
@@ -828,7 +829,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Avatar](https://shapeon.onlibs.dev/components/avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](https://shapeon.onlibs.dev/components/progress) | `progress` | How much of a task is done. |
 
-Coming next: MultiSelect, DatePicker and FileUpload. See the [roadmap](https://shapeon.onlibs.dev/roadmap).
+Coming next: DatePicker and FileUpload. See the [roadmap](https://shapeon.onlibs.dev/roadmap).
 
 ---
 
@@ -2465,7 +2466,7 @@ Give `name`, and the form sends the selected item's `value`. Nothing is sent whi
 
 ### Inside a Field
 
-Leave out `label` inside a `Field`: the field's label names the select, and a click on it opens the list.
+Leave out `label` inside a `Field`: the field's label names the select, and a click on it moves focus to the trigger.
 
 ```tsx
 <Field label="City" description="Where we deliver.">
@@ -3276,6 +3277,370 @@ The combobox without components: bind the attributes to your own elements with `
 | `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item-indicator element. |
 | `getEmptyProps` (required) | `() => HTMLAttributes` | Attributes for your empty element. |
 | `getHiddenInputProps` (required) | `() => HTMLAttributes` | Sends the value with a form. Render it inside the root. |
+
+---
+
+Source: https://shapeon.onlibs.dev/components/multi-select
+
+# MultiSelect
+
+Choose several items from a list.
+
+React:
+
+```tsx
+import { MultiSelect } from '@shapeon/react/multi-select'
+import { useState } from 'react'
+import { days } from './data'
+
+export function WorkDays() {
+  const [picked, setPicked] = useState<number[]>([1, 3])
+  return (
+    <div>
+      <MultiSelect
+        label="Work days"
+        name="days"
+        placeholder="Choose days"
+        items={days}
+        value={picked}
+        onValueChange={setPicked}
+      />
+      <output>value: {JSON.stringify(picked)}</output>
+    </div>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { MultiSelect } from '@shapeon/vue/multi-select'
+import { ref } from 'vue'
+import { days } from './data'
+
+const picked = ref<number[]>([1, 3])
+</script>
+
+<template>
+  <div>
+    <MultiSelect v-model="picked" label="Work days" name="days" placeholder="Choose days" :items="days" />
+    <output>value: {{ JSON.stringify(picked) }}</output>
+  </div>
+</template>
+```
+
+## When to use
+
+Use `MultiSelect` when several of a few dozen choices can be picked and the page has no room to show them all. With a handful of choices that should all stay visible, use [CheckboxGroup](https://shapeon.onlibs.dev/components/checkbox-group). For one choice, use [Select](https://shapeon.onlibs.dev/components/select).
+
+## Examples
+
+### The value
+
+The value is a list of the `value`s of the selected `items`, always in the order of `items`, whatever order they were picked in. A number stays a number. Nothing selected is `[]`. The change handler gives the selected items, with your own fields, as its second argument.
+
+A value whose item is not in `items` yet, such as one from a server list that is still loading, is kept: it stays at the end of the value after other changes, but is not shown on the trigger.
+
+### Picking
+
+The list stays open after each pick, so that several can be picked at once. Esc, Tab or a click outside closes it. The trigger shows the labels of the selected items, joined with commas, or the placeholder.
+
+The simple form takes `renderItem` (React) or an `item` slot (Vue) for the content of the items. For your own markup, use the parts, as in [Select](https://shapeon.onlibs.dev/components/select#custom-content-of-the-items).
+
+### In a form
+
+Give `name`, and the form sends every selected value under it (`days=1&days=3`), through a hidden `<select multiple>`. `required` stops the form until at least one item is selected, and the browser points at the trigger. A form reset returns to `defaultValue`, or to the first value of a controlled select. If your change handler refuses a pick, the old selection stays.
+
+### Inside a Field
+
+Leave out `label` inside a `Field`: the field's label names the trigger, and a click on it moves focus there.
+
+## Accessibility
+
+With focus on the trigger, while the list is closed:
+
+| Key | Does |
+|---|---|
+| Enter, Space, ↓, ↑ | Opens the list. |
+
+Unlike in Select, arrows, Home, End and letters do not change the value of a closed list: with several values, there is no "next" one.
+
+While the list is open:
+
+| Key | Does |
+|---|---|
+| ↓, ↑ | Moves the highlight. |
+| Home, End | Moves the highlight to the first or last item. |
+| Enter, Space | Selects the highlighted item, or takes it out. The list stays open. |
+| Letters | Moves the highlight to the item whose label starts with them. |
+| Esc | Closes the list; focus goes back to the trigger. |
+| Tab | Closes the list and moves on. |
+
+The trigger is a `combobox`, and the list a `listbox` that says it takes several items (`aria-multiselectable`). Disabled items are skipped.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `multi-select-root` | `<div>` | `data-invalid`, `data-readonly` |
+| `multi-select-label` | `<label>` | `data-disabled`, `data-invalid`, `data-readonly`, `data-required` |
+| `multi-select-trigger` | `<button>` | `data-state="open"` / `"closed"`, `data-placeholder-shown`, `data-disabled`, `data-invalid`, `data-readonly` |
+| `multi-select-value` | `<span>` | `data-disabled`, `data-invalid`, `data-focus` |
+| `multi-select-positioner` | `<div>` | |
+| `multi-select-content` | `<div>` | `data-state` |
+| `multi-select-item` | `<div>` | `data-highlighted`, `data-state="checked"` / `"unchecked"`, `data-disabled` |
+| `multi-select-item-indicator` | `<span>` | `data-state`; `hidden` unless its item is selected |
+
+The list follows the trigger's width through `--shapeon-anchor-width`, as in [Select](https://shapeon.onlibs.dev/components/select#position-of-the-list).
+
+## API
+
+### MultiSelect
+
+React:
+
+A whole multi-select in one element. ARIA attributes, `tabIndex`, `autoFocus` and focus handlers go to the trigger, the rest to the element around it.
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: Item["value"][], details: { items: Item[]; }) => void` | Called with the new values, in the order of `items`; `details.items` are the whole items, with your extra fields. |
+| `onOpenChange` | `(open: boolean) => void` | Called when the list opens or closes. |
+| `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
+| `value` | `readonly Item["value"][]` | The selected values. Set it together with the change handler to control it. |
+| `defaultValue` | `readonly Item["value"][]` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `name` | `string` | Sends each selected value with the form under this name. Nothing is sent while none is. |
+| `autoComplete` | `string` | A hint for the browser's autofill, as on `<select>`. |
+| `placement` | `SelectPlacement` | Default `bottom-start`. |
+| `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
+| `placeholder` | `ReactNode` | Shown while nothing is selected. |
+| `renderItem` | `(item: Item) => ReactNode` | Content of an item. Default: its label. |
+
+Vue:
+
+A whole multi-select in one element. ARIA attributes, `tabindex`, `autofocus`, `@focus` and `@blur` go to the trigger, the rest to the element around it.
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `readonly Item["value"][]` | The selected values, for `v-model`, in the order of `items`. |
+| `onUpdate:modelValue` | `(value: Item["value"][], details: { items: Item[]; }) => void` | The second argument has the whole items, with your extra fields. |
+| `onUpdate:open` | `(open: boolean) => void` | For `v-model:open`. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `name` | `string` | Sends each selected value with the form under this name. Nothing is sent while none is. |
+| `defaultValue` | `readonly Item["value"][]` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `placement` | `SelectPlacement` | Default `bottom-start`. |
+| `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`. |
+| `label` | `string` | Leave it out inside a `Field`, which has its own. |
+| `placeholder` | `string` | Shown while nothing is selected. |
+| `autofocus` | `boolean` | Focuses the trigger when the page opens. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### MultiSelectRoot
+
+Holds the state. Renders a `<div>` around the label and the trigger.
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: Item["value"][], details: { items: Item[]; }) => void` | Called with the new values, in the order of `items`; `details.items` are the whole items, with your extra fields. |
+| `onOpenChange` | `(open: boolean) => void` | Called when the list opens or closes. |
+| `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
+| `value` | `readonly Item["value"][]` | The selected values. Set it together with the change handler to control it. |
+| `defaultValue` | `readonly Item["value"][]` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `name` | `string` | Sends each selected value with the form under this name. Nothing is sent while none is. |
+| `autoComplete` | `string` | A hint for the browser's autofill, as on `<select>`. |
+| `placement` | `SelectPlacement` | Default `bottom-start`. |
+| `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+
+Vue:
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `readonly Item["value"][]` | The selected values, for `v-model`, in the order of `items`. |
+| `onUpdate:modelValue` | `(value: Item["value"][], details: { items: Item[]; }) => void` | The second argument has the whole items, with your extra fields. |
+| `onUpdate:open` | `(open: boolean) => void` | For `v-model:open`. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `name` | `string` | Sends each selected value with the form under this name. Nothing is sent while none is. |
+| `defaultValue` | `readonly Item["value"][]` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `placement` | `SelectPlacement` | Default `bottom-start`. |
+| `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### MultiSelectLabel
+
+React:
+
+The label. Inside a `Field`, use the label of the field instead.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### MultiSelectTrigger
+
+React:
+
+The button that shows the selected labels and opens the list.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### MultiSelectValue
+
+React:
+
+The labels of the selected items, joined with commas, or the placeholder.
+
+| Prop | Type | Description |
+|---|---|---|
+| `placeholder` | `ReactNode` | Shown while nothing is selected. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### MultiSelectContent
+
+React:
+
+The list. On the page only while it is open. Without children it shows every item.
+
+| Prop | Type | Description |
+|---|---|---|
+| `portal` | `PortalTarget` | Default true: rendered at the end of `<body>`, so no container cuts it off. |
+| `positionerProps` | `HTMLAttributes<HTMLDivElement>` | Attributes of the element around the popup, which gives it its place. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### MultiSelectItem
+
+React:
+
+One choice. Without children it shows the label of its item.
+
+| Prop | Type | Description |
+|---|---|---|
+| `item` (required) | `ItemData<ItemValue>` | The item from `items` that this element shows. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### MultiSelectItemIndicator
+
+React:
+
+A mark inside each selected item. Hidden in the others.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### useMultiSelect
+
+React:
+
+The multi-select without components: spread the attributes on your own elements.
+
+| Returns | Type | Description |
+|---|---|---|
+| `open` (required) | `boolean` | Whether the list is open. |
+| `setOpen` (required) | `(open: boolean) => void` | Opens or closes the list. |
+| `value` (required) | `Item["value"][]` | The selected values whose items are in `items`, in their order. |
+| `items` (required) | `Item[]` | The selected items, with your extra fields, in the order of `items`. |
+| `setValue` (required) | `(value: readonly Item["value"][]) => void` | Selects these values and no others: the change handler is called. |
+| `removeValue` (required) | `(value: Item["value"]) => void` | Takes one value out of the selection, as a remove button of a tag would; the others stay. |
+| `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
+| `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
+| `getTriggerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your trigger element. |
+| `getValueProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your value element. |
+| `getPositionerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your positioner element. |
+| `getContentProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your content element. |
+| `getItemProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | Attributes for your item element. |
+| `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | Attributes for your item-indicator element. |
+| `getHiddenSelectProps` (required) | `() => HTMLAttributes<HTMLElement>` | A hidden native `<select multiple>` that sends the values with a form. Render it inside the root. |
+| `hiddenOptions` (required) | `{ value: string; label: string; selected: boolean; }[]` | The `<option>` elements of the hidden select. |
+
+Vue:
+
+The multi-select without components: bind the attributes to your own elements with `v-bind`.
+
+| Returns | Type | Description |
+|---|---|---|
+| `open` (required) | `boolean` | Whether the list is open. |
+| `setOpen` (required) | `(open: boolean) => void` | Opens or closes the list. |
+| `value` (required) | `Item["value"][]` | The selected values whose items are in `items`, in their order. |
+| `items` (required) | `Item[]` | The selected items, with your extra fields, in the order of `items`. |
+| `setValue` (required) | `(value: readonly Item["value"][]) => void` | Selects these values and no others: the change handler is called. |
+| `removeValue` (required) | `(value: Item["value"]) => void` | Takes one value out of the selection, as a remove button of a tag would; the others stay. |
+| `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
+| `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
+| `getTriggerProps` (required) | `() => HTMLAttributes` | Attributes for your trigger element. |
+| `getValueProps` (required) | `() => HTMLAttributes` | Attributes for your value element. |
+| `getPositionerProps` (required) | `() => HTMLAttributes` | Attributes for your positioner element. |
+| `getContentProps` (required) | `() => HTMLAttributes` | Attributes for your content element. |
+| `getItemProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item element. |
+| `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item-indicator element. |
+| `getHiddenSelectProps` (required) | `() => HTMLAttributes` | A hidden native `<select multiple>` that sends the values with a form. Render it inside the root. |
+| `hiddenOptions` (required) | `{ value: string; label: string; selected: boolean; }[]` | The `<option>` elements of the hidden select. |
 
 ---
 
@@ -6447,8 +6812,8 @@ For apps with many forms.
 | MaskInput (phone, card) | Done |
 | PinInput (codes from an SMS) | Done |
 | Combobox | Done |
-| MultiSelect | Next |
-| DatePicker, with ranges | Planned |
+| MultiSelect | Done |
+| DatePicker, with ranges | Next |
 | FileUpload | Planned |
 
 ## Later
@@ -6498,8 +6863,9 @@ Complex inputs, for apps with many forms.
 - **MaskInput**: text in a fixed shape, such as `+998 (##) ###-##-##`. The form gets only the typed characters.
 - **PinInput**: a code in boxes, with SMS autofill (`otp`) and `autoSubmit`.
 - **Combobox**: one choice found by typing. The search ignores case, marks and the kind of apostrophe (`fargona` finds Fargʻona), or the app searches on a server.
+- **MultiSelect**: several choices from a list, sent under one `name` in the order of the items. The list stays open while you pick.
 
-Coming in 0.2: MultiSelect, DatePicker and FileUpload.
+Coming in 0.2: DatePicker and FileUpload.
 
 ## 0.1
 
