@@ -20,7 +20,27 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [Button](https://shapeon.onlibs.dev/components/button): A button that keeps focus while its work runs and cannot be pressed twice. Renders <button type="button">, or a link with as.
 - [Field](https://shapeon.onlibs.dev/components/field): A label, a hint and an error around any control, wired for screen readers. Passes required, disabled and invalid to the control.
 - [Input](https://shapeon.onlibs.dev/components/input): A text input with a value and a change handler that give the text, v-model in Vue, and the field's state inside a Field.
+- [Textarea](https://shapeon.onlibs.dev/components/textarea): Several lines of text, as a plain textarea, that can grow with its text. A value and change handler that give the text, v-model in Vue, and the state of a Field.
+- [Checkbox](https://shapeon.onlibs.dev/components/checkbox): A yes-or-no choice. Always true or false, with a separate partly-checked state, a label that is part of it, and the value it sends with a form.
+- [CheckboxGroup](https://shapeon.onlibs.dev/components/checkbox-group): Several choices under one name. The form sends every ticked value, in the order of the items; numbers come back as numbers.
+- [RadioGroup](https://shapeon.onlibs.dev/components/radio-group): One choice from a few, all of them visible. Arrow keys move the choice, the form sends the item's value, and items can carry your own fields.
+- [Switch](https://shapeon.onlibs.dev/components/switch): An on-or-off setting that takes effect at once. Always true or false, sends its value with a form, and screen readers hear it as a switch.
 - [Select](https://shapeon.onlibs.dev/components/select): Choose one item from a list. Sends the item's value with a form, works with the keyboard and screen readers, and comes as one element, as parts or as a hook.
+- [Combobox](https://shapeon.onlibs.dev/components/combobox): Choose one item by typing a part of its label. Search that ignores case, marks and the kind of apostrophe, results from a server, and the item's value in the form.
+- [NumberInput](https://shapeon.onlibs.dev/components/number-input): A number, or null when empty. Limits, steps and Intl formatting such as currency; the form gets the plain number, whatever the screen shows.
+- [MaskInput](https://shapeon.onlibs.dev/components/mask-input): Text in a fixed shape, such as a phone or a card number. The value and the form get only the typed characters; an unfinished mask stops the form.
+- [PinInput](https://shapeon.onlibs.dev/components/pin-input): A code in boxes, such as one from an SMS. SMS autofill, paste of the whole code, auto submit, and the form gets the whole code.
+- [Dialog](https://shapeon.onlibs.dev/components/dialog): A window over the page. Keeps focus inside and gives it back, closes on Escape, ignores clicks while it closes, and works from server components.
+- [ConfirmDialog](https://shapeon.onlibs.dev/components/confirm-dialog): A question before an action, with two buttons. Stays open while the work runs, and stays open with the error when the work fails.
+- [Menu](https://shapeon.onlibs.dev/components/menu): A list of actions behind a button, with groups, checkbox and radio items, and menus inside menus. The simple form is the button itself, so it works in server components.
+- [Tooltip](https://shapeon.onlibs.dev/components/tooltip): A short hint in plain text on hover and focus. The simple form is the element itself, so it works in server components.
+- [Toast](https://shapeon.onlibs.dev/components/toast): A short message from anywhere in the app, in one line. Waits while hovered or focused, queues past five, and reaches keyboard users with Alt+T.
+- [Alert](https://shapeon.onlibs.dev/components/alert): A message that stays in the page. Screen readers say it when it appears; errors and warnings at once.
+- [Tabs](https://shapeon.onlibs.dev/components/tabs): Panels of one page, one at a time. Arrow keys move between tabs, only the open panel is drawn unless keepMounted, and a missing tab falls back to the first.
+- [Pagination](https://shapeon.onlibs.dev/components/pagination): Pages of a long list. Buttons that stay in place, no ellipsis for a single page, and links for search engines with href.
+- [Breadcrumbs](https://shapeon.onlibs.dev/components/breadcrumbs): Where the page is in the site. The last step is the open page, steps without an address are text, and the separators are hidden from screen readers.
+- [Avatar](https://shapeon.onlibs.dev/components/avatar): A photo, or initials when there is none or it fails. The image is in the server's HTML, and the initials work in any language.
+- [Progress](https://shapeon.onlibs.dev/components/progress): How much of a task is done, or that it is running when nobody knows how much. The length comes from CSS, and screen readers hear a text you write.
 
 ## Project
 
