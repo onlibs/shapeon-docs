@@ -1,0 +1,1776 @@
+# Shapeon
+
+Headless, accessible UI components for React and Vue, with one core. Import each component from its own entry point: `@shapeon/react/<name>` or `@shapeon/vue/<name>`.
+
+---
+
+Source: https://shapeon.onlibs.dev/guide/getting-started
+
+# Getting started
+
+Shapeon gives you components that behave right (focus, keyboard, screen readers, forms) and leaves the looks to you. This page takes you from install to a working form.
+
+## Install
+
+**Not on npm yet:**
+The packages are not published. Until they are, try Shapeon in its repository: `pnpm install`, then `pnpm dev` opens the playground.
+
+Once published, install the package for your framework:
+
+```sh [React]
+pnpm add @shapeon/react
+```
+
+```sh [Vue]
+pnpm add @shapeon/vue
+```
+
+React 18 and newer, and Vue 3.5 and newer, are supported.
+
+## Import a component
+
+Every component has its own entry point. Import from `@shapeon/react/<name>` or `@shapeon/vue/<name>`: only what you import ends up in your bundle.
+
+```tsx [React]
+import { Select } from '@shapeon/react/select'
+```
+
+```ts [Vue]
+import { Select } from '@shapeon/vue/select'
+```
+
+## A first form
+
+A field with a label and a hint, a select, and a submit button. Press **Send** to see what the form sends.
+
+React:
+
+```tsx
+import { Button } from '@shapeon/react/button'
+import { Field } from '@shapeon/react/field'
+import { Input } from '@shapeon/react/input'
+import { Select } from '@shapeon/react/select'
+import { useState } from 'react'
+import { cities } from './data'
+
+export function FirstForm() {
+  const [city, setCity] = useState<number | null>(null)
+  const [sent, setSent] = useState('')
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        setSent(new URLSearchParams(new FormData(event.currentTarget) as never).toString())
+      }}
+    >
+      <Field label="Name" description="As on your passport.">
+        <Input name="name" required />
+      </Field>
+      <Select label="City" name="city" items={cities} value={city} onValueChange={setCity} />
+      <Button type="submit">Send</Button>
+      <output>{sent}</output>
+    </form>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Button } from '@shapeon/vue/button'
+import { Field } from '@shapeon/vue/field'
+import { Input } from '@shapeon/vue/input'
+import { Select } from '@shapeon/vue/select'
+import { ref } from 'vue'
+import { cities } from './data'
+
+const city = ref<number | null>(null)
+const sent = ref('')
+
+function send(event: Event) {
+  const form = event.currentTarget as HTMLFormElement
+  sent.value = new URLSearchParams(new FormData(form) as never).toString()
+}
+</script>
+
+<template>
+  <form @submit.prevent="send">
+    <Field label="Name" description="As on your passport.">
+      <Input name="name" required />
+    </Field>
+    <Select v-model="city" label="City" name="city" :items="cities" />
+    <Button type="submit">Send</Button>
+    <output>{{ sent }}</output>
+  </form>
+</template>
+```
+
+Three things happen without any extra code:
+
+- The label names the input, and screen readers read the hint with it.
+- The select sends its value (`city=2`), not its label, under its `name`.
+- `required` stops the form while the name is empty, with the browser's own message.
+
+## Add your styles
+
+The components come without styles. Each part has a `data-shapeon` attribute, and its state is in `data-*` attributes:
+
+```css
+[data-shapeon~="select-trigger"] {
+  padding: 6px 12px;
+  border: 1px solid #8a8f98;
+  border-radius: 8px;
+}
+[data-shapeon~="select-item"][data-highlighted] {
+  background: #e6edff;
+}
+```
+
+`className` (React) and `class` (Vue) work too, so Tailwind and CSS modules need nothing special. More in [Styling](https://shapeon.onlibs.dev/guide/styling).
+
+## Next steps
+
+- [Core concepts](https://shapeon.onlibs.dev/guide/concepts): the three ways to use a component, and how values work.
+- [Forms](https://shapeon.onlibs.dev/guide/forms): names, reset, validation, and what is sent.
+- [Components](https://shapeon.onlibs.dev/components/): every component, with live examples.
+
+---
+
+Source: https://shapeon.onlibs.dev/guide/concepts
+
+# Core concepts
+
+Every Shapeon component follows the same rules. Learn them once here, and each component page only has to tell you what is its own.
+
+## Three levels, one component
+
+Most of the time one line is enough. When you need your own markup, the same component comes in parts, and under the parts there is a hook.
+
+### 1. The simple form
+
+One element with the usual layout: a label, the control, the list.
+
+React:
+
+```tsx
+import { Select } from '@shapeon/react/select'
+import { useState } from 'react'
+import { cities } from './data'
+
+export function CitySelect() {
+  const [city, setCity] = useState<number | null>(2)
+  return (
+    <div>
+      <Select
+        label="City"
+        name="city"
+        placeholder="Choose a city"
+        items={cities}
+        value={city}
+        onValueChange={setCity}
+      />
+      <output>value: {String(city)}</output>
+    </div>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Select } from '@shapeon/vue/select'
+import { ref } from 'vue'
+import { cities } from './data'
+
+const city = ref<number | null>(2)
+</script>
+
+<template>
+  <div>
+    <Select v-model="city" label="City" name="city" placeholder="Choose a city" :items="cities" />
+    <output>value: {{ String(city) }}</output>
+  </div>
+</template>
+```
+
+### 2. The parts
+
+The same select, built from its parts. The order, the markup and the content of each item are yours: here each city shows its region and a check mark.
+
+React:
+
+```tsx
+import {
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectLabel,
+  SelectRoot,
+  SelectTrigger,
+  SelectValue,
+} from '@shapeon/react/select'
+import { useState } from 'react'
+import { cities } from './data'
+
+export function CityWithRegion() {
+  const [city, setCity] = useState<number | null>(null)
+  return (
+    <SelectRoot items={cities} value={city} onValueChange={setCity} name="city">
+      <SelectLabel>City</SelectLabel>
+      <SelectTrigger>
+        <SelectValue placeholder="Choose a city" />
+      </SelectTrigger>
+      <SelectContent>
+        {cities.map((item) => (
+          <SelectItem key={item.value} item={item}>
+            {item.label} <small>({item.region})</small>
+            <SelectItemIndicator> ✓</SelectItemIndicator>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </SelectRoot>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import {
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectLabel,
+  SelectRoot,
+  SelectTrigger,
+  SelectValue,
+} from '@shapeon/vue/select'
+import { ref } from 'vue'
+import { cities } from './data'
+
+const city = ref<number | null>(null)
+</script>
+
+<template>
+  <SelectRoot v-model="city" :items="cities" name="city">
+    <SelectLabel>City</SelectLabel>
+    <SelectTrigger>
+      <SelectValue placeholder="Choose a city" />
+    </SelectTrigger>
+    <SelectContent>
+      <SelectItem v-for="item in cities" :key="item.value" :item="item">
+        {{ item.label }} <small>({{ item.region }})</small>
+        <SelectItemIndicator> ✓</SelectItemIndicator>
+      </SelectItem>
+    </SelectContent>
+  </SelectRoot>
+</template>
+```
+
+Parts have the same names in React and Vue: `SelectRoot`, `SelectTrigger`, `SelectItem`. They are separate exports, not `Select.Root`, because dotted names do not work in React server components.
+
+### 3. The hook
+
+`useSelect` gives you the state and the attributes, and renders nothing. Spread the attributes on your own elements.
+
+React:
+
+```tsx
+import { useSelect } from '@shapeon/react/select'
+import { cities } from './data'
+
+export function CityHook() {
+  const select = useSelect({ items: cities, name: 'city' })
+  return (
+    <div {...select.getRootProps()}>
+      <label {...select.getLabelProps()}>City</label>
+      <button {...select.getTriggerProps()}>{select.item?.label ?? 'Choose a city'}</button>
+      {select.open && (
+        <div {...select.getPositionerProps()}>
+          <div {...select.getContentProps()}>
+            {cities.map((city) => (
+              <div key={city.value} {...select.getItemProps(city)}>
+                {city.label}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <select {...select.getHiddenSelectProps()}>
+        {select.hiddenOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { useSelect } from '@shapeon/vue/select'
+import { cities } from './data'
+
+const select = useSelect({ items: cities, name: 'city' })
+</script>
+
+<template>
+  <div v-bind="select.getRootProps()">
+    <label v-bind="select.getLabelProps()">City</label>
+    <button v-bind="select.getTriggerProps()">{{ select.item?.label ?? 'Choose a city' }}</button>
+    <div v-if="select.open" v-bind="select.getPositionerProps()">
+      <div v-bind="select.getContentProps()">
+        <div v-for="city in cities" :key="city.value" v-bind="select.getItemProps(city)">
+          {{ city.label }}
+        </div>
+      </div>
+    </div>
+    <select v-bind="select.getHiddenSelectProps()">
+      <option v-for="option in select.hiddenOptions" :key="option.value" :value="option.value">
+        {{ option.label }}
+      </option>
+    </select>
+  </div>
+</template>
+```
+
+Use this level only when the parts cannot do what you need. You take over what the parts did for you, such as the hidden `<select>` that sends the value with a form.
+
+## Values
+
+Every control uses the same names:
+
+| What | Prop | Change handler | Vue |
+|---|---|---|---|
+| The value | `value` / `defaultValue` | `onValueChange` | `v-model` |
+| Open or closed | `open` / `defaultOpen` | `onOpenChange` | `v-model:open` |
+| A checkbox | `checked` / `defaultChecked` | `onCheckedChange` | `v-model` |
+
+### Controlled and uncontrolled
+
+Give `defaultValue`, and the component keeps the value itself. Give `value` together with `onValueChange`, and your state decides:
+
+```tsx
+<Select items={cities} defaultValue={2} />                         // the component keeps it
+<Select items={cities} value={city} onValueChange={setCity} />     // your state keeps it
+```
+
+`undefined` at first means "not controlled". Once you have given a value, a later `undefined` means "empty". So a plain `useState()` or `ref()` works without a starting value.
+
+### When your code refuses a change
+
+If `onValueChange` does not change your state, the change does not happen. The screen and the form go back to the value you hold:
+
+```tsx
+<Select
+  items={cities}
+  value={city}
+  onValueChange={(next) => {
+    if (next !== 4) setCity(next) // Xiva cannot be chosen today
+  }}
+/>
+```
+
+### The handler's arguments
+
+The first argument is always the value itself, so `onValueChange={setCity}` works. More details come second:
+
+```tsx
+onValueChange={(value, { item }) => console.log(value, item?.region)}
+```
+
+## Items
+
+Every component that chooses from a list takes the same `items`: objects with `value`, `label` and, if needed, `disabled`. Keep any other fields you need; they come back to you in the change handler.
+
+```ts
+const cities = [
+  { value: 1, label: 'Toshkent', region: 'Toshkent' },
+  { value: 4, label: 'Xiva', region: 'Xorazm', disabled: true },
+]
+```
+
+A number value comes back as a number, not as a string.
+
+## Another element: `as`
+
+`as` renders a part as another element or component, with all of its behaviour:
+
+```tsx [React]
+<Button as={Link} href="/docs">Docs</Button>
+<DialogTrigger as={Button}>Open</DialogTrigger>
+```
+
+```vue [Vue]
+<Button :as="RouterLink" to="/docs">Docs</Button>
+<DialogTrigger :as="Button">Open</DialogTrigger>
+```
+
+The component you pass must render one DOM element and pass its props on to it.
+
+## Your handlers run first
+
+A handler you put on a part runs before the part's own. Call `event.preventDefault()` in it, and the part skips what it would have done:
+
+```tsx
+<SelectTrigger
+  onKeyDown={(event) => {
+    if (event.key === 'ArrowDown') event.preventDefault() // no list on ArrowDown here
+  }}
+/>
+```
+
+## Where attributes go
+
+On the simple form of a control, `aria-*`, `tabIndex`, `autoFocus`, `onFocus` and `onBlur` go to the element that takes focus. `class`, `style` and `data-*` go to the outer element. `id` belongs to the control, so `<label for>` works.
+
+## Messages from Shapeon
+
+Mistakes in use, such as a part outside its root, throw or warn with a message that starts with `[shapeon]` and says how to fix it.
+
+---
+
+Source: https://shapeon.onlibs.dev/guide/forms
+
+# Forms
+
+Shapeon controls work inside an ordinary `<form>`. You need no form library, and any of them still works.
+
+## Names and what is sent
+
+Give a control a `name`, and the form sends its value under that name. Without a `name`, the control adds nothing to the form.
+
+The form sends the **value**, never what the screen shows:
+
+| Control | On screen | Sent |
+|---|---|---|
+| Select, Combobox | `Samarqand` | `city=2` |
+| CheckboxGroup | three boxes, two checked | `days=1&days=3` |
+| NumberInput | `$1,234.50` | `price=1234.5` |
+| MaskInput | `+998 (90) 123-45-67` | `phone=901234567` |
+| PinInput | four boxes | `code=1234` |
+
+Controls that are not native inputs send their value through a hidden input inside them. That is how `new FormData(form)`, a server action, or a plain page reload all get the same values.
+
+## Reset
+
+A `<button type="reset">` returns each control to its `defaultValue`. A controlled Select, Combobox, CheckboxGroup, NumberInput, MaskInput or PinInput goes back to the first value it got, through your change handler, so your state follows.
+
+## Required, read-only and disabled
+
+- `required`: the browser does not send the form while the control is empty, and shows its own message.
+- `readOnly` (`readonly` in Vue): the value is shown, can take focus, and **is sent**. It cannot be changed.
+- `disabled`: the control takes no focus and **is not sent**.
+
+A control inside a `Field` takes `required`, `readOnly`, `disabled` and `invalid` from it, unless it sets them itself.
+
+## Errors
+
+Shapeon does no validation of its own. You decide what is wrong; `Field` shows it:
+
+React:
+
+```tsx
+import { Field } from '@shapeon/react/field'
+import { Input } from '@shapeon/react/input'
+import { useState } from 'react'
+
+export function EmailField() {
+  const [email, setEmail] = useState('')
+  const [touched, setTouched] = useState(false)
+  const error = touched && !email.includes('@') ? 'Enter an email with @' : undefined
+  return (
+    <Field label="Email" description="We never share it." error={error} required>
+      <Input
+        type="email"
+        name="email"
+        value={email}
+        onValueChange={setEmail}
+        onBlur={() => setTouched(true)}
+      />
+    </Field>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Field } from '@shapeon/vue/field'
+import { Input } from '@shapeon/vue/input'
+import { computed, ref } from 'vue'
+
+const email = ref('')
+const touched = ref(false)
+const error = computed(() =>
+  touched.value && !email.value.includes('@') ? 'Enter an email with @' : undefined,
+)
+</script>
+
+<template>
+  <Field label="Email" description="We never share it." :error="error" required>
+    <Input v-model="email" type="email" name="email" @blur="touched = true" />
+  </Field>
+</template>
+```
+
+An `error` that is not empty marks the field invalid. The control gets `aria-invalid`, and screen readers read the error with it. The error is announced politely, so it does not cut in while someone is typing.
+
+## Validation libraries
+
+Any validation library works the same way: give the control its `value` and change handler from the library, and pass the library's error message to `Field`'s `error`.
+
+```tsx
+<Field label="Email" error={errors.email?.message}>
+  <Input value={email} onValueChange={setEmail} />
+</Field>
+```
+
+## A refused change
+
+If your change handler keeps the old value, the change does not happen: the screen and the form both stay on the value you hold. See [Core concepts](https://shapeon.onlibs.dev/guide/concepts#when-your-code-refuses-a-change).
+
+---
+
+Source: https://shapeon.onlibs.dev/guide/styling
+
+# Styling
+
+Shapeon ships no styles. Every part tells your CSS what it is and what state it is in, the same way in React and Vue, so one stylesheet works for both.
+
+**A ready-made look is coming:**
+A default kit with finished styles is planned once all the components are done. See the [roadmap](https://shapeon.onlibs.dev/roadmap).
+
+## Parts: `data-shapeon`
+
+Every element that Shapeon renders has `data-shapeon` with the name of its part:
+
+```html
+<div data-shapeon="select-root">
+  <button data-shapeon="select-trigger" data-state="open">Toshkent</button>
+</div>
+```
+
+One element can be two parts at once, such as a button that opens a dialog: `data-shapeon="button dialog-trigger"`. So match a part with `~=`, which finds one word in the list:
+
+```css
+[data-shapeon~="button"] {
+  border-radius: 8px;
+}
+```
+
+The names are on each component page, under **API**: the part `SelectTrigger` is `select-trigger`.
+
+## States
+
+States are `data-*` attributes. Most are present or absent, with no value:
+
+| Attribute | Meaning |
+|---|---|
+| `data-state` | `open` / `closed`, `checked` / `unchecked` / `indeterminate`, and others named on each page |
+| `data-highlighted` | the item that the keyboard or the mouse is on |
+| `data-disabled` | cannot be used |
+| `data-readonly` | read-only |
+| `data-required` | required (also on a field's label, for a `*`) |
+| `data-invalid` | the value is wrong |
+| `data-loading` | a button's work is running |
+| `data-focus-visible` | focused from the keyboard, on parts whose focus is on a hidden input |
+
+```css
+[data-shapeon~="select-item"][data-highlighted] {
+  background: #e6edff;
+}
+[data-shapeon~="input"][data-invalid] {
+  border-color: #b42318;
+}
+```
+
+## Classes and Tailwind
+
+`className` (React) and `class` (Vue) go on the part's element, so any CSS tool works. With Tailwind, the `data-*` variants read the states:
+
+```tsx
+<SelectTrigger className="rounded-lg border px-3 py-1.5 data-[state=open]:ring-2" />
+<SelectItem item={city} className="rounded px-2 data-[highlighted]:bg-indigo-50" />
+```
+
+## Popups
+
+Lists, menus and tooltips open in a layer over the page, in `<body>`. Their size can follow the element that opened them through two CSS variables:
+
+| Variable | Value |
+|---|---|
+| `--shapeon-anchor-width` | the width of the trigger |
+| `--shapeon-available-height` | the room between the trigger and the edge of the screen |
+
+```css
+[data-shapeon~="select-content"] {
+  min-width: var(--shapeon-anchor-width);
+  max-height: min(260px, var(--shapeon-available-height));
+  overflow: auto;
+}
+```
+
+Shapeon sets no inline width on a popup, so your CSS decides it without `!important`.
+
+## Motion
+
+Closing popups keep `data-state="closed"` until their CSS animation ends, so you can animate them out:
+
+```css
+[data-shapeon~="dialog-content"][data-state="closed"] {
+  animation: fade-out 150ms forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-shapeon] {
+    animation: none;
+  }
+}
+```
+
+---
+
+Source: https://shapeon.onlibs.dev/guide/ssr
+
+# Server rendering
+
+Shapeon renders on the server: the labels, values and text are in the HTML that the server sends, so search engines and slow phones see the page before any JavaScript runs. Hydration gives no warnings. The repository tests this on every change with a built Next.js app and a built Nuxt app.
+
+## Next.js (App Router)
+
+Every component can be used in a server component, without `'use client'` in your file:
+
+```tsx
+// app/page.tsx: a server component
+import { Field } from '@shapeon/react/field'
+import { Input } from '@shapeon/react/input'
+import { Select } from '@shapeon/react/select'
+
+const cities = [
+  { value: 1, label: 'Toshkent' },
+  { value: 2, label: 'Samarqand' },
+]
+
+export default function Page() {
+  return (
+    <form action="/order">
+      <Field label="Email">
+        <Input name="email" type="email" />
+      </Field>
+      <Select label="City" name="city" items={cities} defaultValue={2} />
+    </form>
+  )
+}
+```
+
+The parts are client components inside, so they work after hydration. What cannot cross from the server to the client is a **function**: `onValueChange`, `renderItem` and other handlers. Put the code that needs them in your own client component:
+
+```tsx
+'use client'
+import { Select } from '@shapeon/react/select'
+import { useState } from 'react'
+
+export function CityPicker({ cities }: { cities: { value: number; label: string }[] }) {
+  const [city, setCity] = useState<number | null>(null)
+  return <Select label="City" items={cities} value={city} onValueChange={setCity} />
+}
+```
+
+Parts are separate exports (`SelectTrigger`, not `Select.Trigger`) for the same reason: dotted names do not work across the server boundary.
+
+## Nuxt
+
+Import the components as in any Vue app. They render on the server, and `useId` keeps the ids the same in the server's HTML and in the browser.
+
+```vue
+<script setup lang="ts">
+import { Select } from '@shapeon/vue/select'
+
+const city = ref<number | null>(2)
+const cities = [
+  { value: 1, label: 'Toshkent' },
+  { value: 2, label: 'Samarqand' },
+]
+</script>
+
+<template>
+  <Select v-model="city" label="City" name="city" :items="cities" />
+</template>
+```
+
+## What waits for the browser
+
+- Popups (lists, menus, dialogs) are on the page only while open, so a closed one is not in the server's HTML.
+- `Tabs` render only the open panel. Give `keepMounted` when the text of every panel must be in the HTML.
+
+---
+
+Source: https://shapeon.onlibs.dev/guide/accessibility
+
+# Accessibility
+
+Shapeon handles focus, keyboard and ARIA for you. Some things only you can give: names, sensible text and enough contrast. This page says which is which.
+
+## What Shapeon does
+
+- **Keyboard.** Every component works without a mouse, as the [WAI-ARIA patterns](https://www.w3.org/WAI/ARIA/apg/patterns/) describe. Each component page has a keyboard table.
+- **Focus.** Dialogs keep focus inside and give it back when they close. Lists move a highlight, not focus, so the screen reader follows. A loading button keeps focus instead of dropping it to the page.
+- **Names and descriptions.** A `label`, or a `Field`'s label, names its control. A field's description and error are read with the control (`aria-describedby`), and an error marks it `aria-invalid`.
+- **Announcements.** A field's error is announced politely, so it does not cut in while someone types. Error and warning toasts are announced at once, the others politely. A combobox says how many results it found once typing stops.
+- **Forms.** `required` uses the browser's own check and message, in the user's language.
+
+## What you do
+
+- **Name every control.** Give `label`, wrap it in a `Field`, or give `aria-label`. An icon-only button needs `aria-label` too: a tooltip is not a name.
+- **Write errors that say how to fix the value:** "Enter an email with @", not "Invalid".
+- **Check contrast** in your styles: at least 4.5:1 for text, and a visible focus outline. Shapeon has no styles, so this part is yours.
+- **Keep `disabled` for things that truly cannot be used.** A disabled control is skipped by the keyboard and not sent with the form; `readOnly` keeps both.
+
+## How it is tested
+
+On every change, CI runs:
+
+- [axe](https://github.com/dequelabs/axe-core) on the playground, with popups closed and open;
+- keyboard scenarios for each component in Chromium, Firefox and WebKit;
+- a comparison of the DOM that React and Vue render, which must be the same.
+
+Checks with VoiceOver and NVDA by hand are planned before 1.0.
+
+---
+
+Source: https://shapeon.onlibs.dev/guide/ai
+
+# Working with AI
+
+An AI coding assistant writes better Shapeon code when it reads these docs instead of guessing from other libraries. Two files are made for that, and both are built from the same sources as these pages on every release, so they never fall behind.
+
+| File | What it has |
+|---|---|
+| [`/llms.txt`](https://shapeon.onlibs.dev/llms.txt) | Every page with a one-line summary ([llmstxt.org](https://llmstxt.org)). |
+| [`/llms-full.txt`](https://shapeon.onlibs.dev/llms-full.txt) | Every page in one Markdown file: the guide, each component, its examples and its props tables. |
+
+Give the assistant the address of `llms-full.txt`, or add it to its context, and ask it to follow it.
+
+## A prompt that works
+
+> Use Shapeon (`@shapeon/react`) for UI components. Read https://shapeon.onlibs.dev/llms-full.txt first. Import each component from its own entry point, such as `@shapeon/react/select`. Give every control a `name` so the form sends it, and a `label` or a `Field`.
+
+## Coming later
+
+An MCP server (`@shapeon/mcp`) that answers questions about components, props and examples is planned before 1.0. See the [roadmap](https://shapeon.onlibs.dev/roadmap).
+
+---
+
+Source: https://shapeon.onlibs.dev/components/
+
+# Components
+
+Import each component from its own entry point: `@shapeon/react/<entry>` or `@shapeon/vue/<entry>`. The pages of the components without a link are being written.
+
+## Forms
+
+| Component | Entry | For |
+|---|---|---|
+| [Button](https://shapeon.onlibs.dev/components/button) | `button` | An action, with a loading state. |
+| [Field](https://shapeon.onlibs.dev/components/field) | `field` | A label, a hint and an error around a control. |
+| [Input](https://shapeon.onlibs.dev/components/input) | `input` | One line of text. |
+| Textarea | `textarea` | Several lines of text, growing with it. |
+| Checkbox | `checkbox` | Yes or no. |
+| CheckboxGroup | `checkbox-group` | Several choices under one name. |
+| RadioGroup | `radio-group` | One choice, all of them visible. |
+| Switch | `switch` | On or off, taking effect at once. |
+| [Select](https://shapeon.onlibs.dev/components/select) | `select` | One choice from a list. |
+| Combobox | `combobox` | One choice from a long list, found by typing. |
+| NumberInput | `number-input` | A number, with limits and formatting. |
+| MaskInput | `mask-input` | Text in a fixed shape: a phone, a card. |
+| PinInput | `pin-input` | A code in boxes, such as one from an SMS. |
+
+## Overlays
+
+| Component | Entry | For |
+|---|---|---|
+| Dialog | `dialog` | A window over the page. |
+| ConfirmDialog | `confirm-dialog` | A question before an action, waiting for its work. |
+| Menu | `menu` | A list of actions, with nested menus. |
+| Tooltip | `tooltip` | A short hint on hover and focus. |
+
+## Messages
+
+| Component | Entry | For |
+|---|---|---|
+| Toast | `toast` | A short message from anywhere in the app. |
+| Alert | `alert` | A message that stays on the page. |
+
+## Navigation and display
+
+| Component | Entry | For |
+|---|---|---|
+| Tabs | `tabs` | Panels of one page, one at a time. |
+| Pagination | `pagination` | Pages of a long list, with links for search engines. |
+| Breadcrumbs | `breadcrumbs` | Where the page is in the site. |
+| Avatar | `avatar` | A photo, or initials when there is none. |
+| Progress | `progress` | How much of a task is done. |
+
+Coming next: MultiSelect, DatePicker and FileUpload. See the [roadmap](https://shapeon.onlibs.dev/roadmap).
+
+---
+
+Source: https://shapeon.onlibs.dev/components/button
+
+# Button
+
+A button that cannot be pressed twice while its work runs.
+
+React:
+
+```tsx
+import { Button } from '@shapeon/react/button'
+import { useState } from 'react'
+
+export function SaveButton() {
+  const [saving, setSaving] = useState(false)
+  const save = () => {
+    setSaving(true)
+    setTimeout(() => setSaving(false), 1500)
+  }
+  return (
+    <div className="row">
+      <Button loading={saving} onClick={save}>
+        {saving ? 'Saving…' : 'Save'}
+      </Button>
+      <Button disabled>Delete</Button>
+      <Button as="a" href="#links">
+        A link
+      </Button>
+    </div>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Button } from '@shapeon/vue/button'
+import { ref } from 'vue'
+
+const saving = ref(false)
+
+function save() {
+  saving.value = true
+  setTimeout(() => (saving.value = false), 1500)
+}
+</script>
+
+<template>
+  <div class="row">
+    <Button :loading="saving" @click="save">{{ saving ? 'Saving…' : 'Save' }}</Button>
+    <Button disabled>Delete</Button>
+    <Button as="a" href="#links">A link</Button>
+  </div>
+</template>
+```
+
+## When to use
+
+Use `Button` for an action: save, send, open. For going to another page, use a link; when it must look like a button, render the button as the link with `as` (see [Links](#links)).
+
+## Examples
+
+### Loading
+
+While `loading` is on, the button ignores clicks, so a second click cannot send a form twice. It keeps focus and is announced as busy. `disabled` would drop focus to the top of the page instead.
+
+```tsx
+<Button type="submit" loading={saving}>Save</Button>
+```
+
+### Inside a form
+
+`Button` renders `type="button"`, so it does not send a form by accident. Give `type="submit"` to the one that sends it, and `type="reset"` for one that resets it.
+
+### Links
+
+`as` renders the button as another element, such as your router's link. A link has no `disabled`, so `disabled` and `loading` mark it with `aria-disabled` and stop its clicks.
+
+```tsx [React]
+import { Button } from '@shapeon/react/button'
+import Link from 'next/link'
+
+<Button as={Link} href="/docs">Docs</Button>
+```
+
+```vue [Vue]
+<script setup lang="ts">
+import { Button } from '@shapeon/vue/button'
+import { RouterLink } from 'vue-router'
+</script>
+
+<template>
+  <Button :as="RouterLink" to="/docs">Docs</Button>
+</template>
+```
+
+## Accessibility
+
+| Key | Does |
+|---|---|
+| Enter, Space | Presses the button. |
+
+A loading button has `aria-busy="true"` and `aria-disabled="true"`, and keeps focus. An icon-only button needs `aria-label`.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `button` | `<button>` | `data-loading`, `data-disabled` |
+
+## API
+
+### Button
+
+React:
+
+Renders `<button type="button">`: inside a form it submits only with `type="submit"`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `disabled` | `boolean` | The button cannot be used. |
+| `loading` | `boolean` | Work started by the button is running: it keeps focus, is announced as busy and ignores clicks, so a second click cannot send a form twice. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+---
+
+Source: https://shapeon.onlibs.dev/components/field
+
+# Field
+
+A label, a hint and an error around a control, connected so that screen readers read them together.
+
+React:
+
+```tsx
+import { Field } from '@shapeon/react/field'
+import { Input } from '@shapeon/react/input'
+import { useState } from 'react'
+
+export function EmailField() {
+  const [email, setEmail] = useState('')
+  const [touched, setTouched] = useState(false)
+  const error = touched && !email.includes('@') ? 'Enter an email with @' : undefined
+  return (
+    <Field label="Email" description="We never share it." error={error} required>
+      <Input
+        type="email"
+        name="email"
+        value={email}
+        onValueChange={setEmail}
+        onBlur={() => setTouched(true)}
+      />
+    </Field>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Field } from '@shapeon/vue/field'
+import { Input } from '@shapeon/vue/input'
+import { computed, ref } from 'vue'
+
+const email = ref('')
+const touched = ref(false)
+const error = computed(() =>
+  touched.value && !email.value.includes('@') ? 'Enter an email with @' : undefined,
+)
+</script>
+
+<template>
+  <Field label="Email" description="We never share it." :error="error" required>
+    <Input v-model="email" type="email" name="email" @blur="touched = true" />
+  </Field>
+</template>
+```
+
+## When to use
+
+Wrap every form control that needs a hint or an error in a `Field`. It works with every Shapeon control: `Input`, `Textarea`, `Select`, `NumberInput` and the others. For a control that needs only a name, its own `label` prop is enough.
+
+## Examples
+
+### Hint and error
+
+`description` is a hint under the label. `error` is the message for a wrong value: when it is not empty, the field is invalid and the control is marked with `aria-invalid`. Leave `error` empty, or `undefined`, while the value is fine.
+
+### Passing state to the control
+
+`required`, `disabled`, `readOnly` and `invalid` on the field reach the control inside, unless the control sets them itself. The label gets `data-required` too, to draw a `*`.
+
+```tsx
+<Field label="Email" required>
+  <Input name="email" type="email" />
+</Field>
+```
+
+### Your own layout
+
+The parts let you put the label, the hint and the error where you want:
+
+```tsx
+<FieldRoot invalid={Boolean(error)}>
+  <FieldLabel>Email</FieldLabel>
+  <Input name="email" />
+  <FieldDescription>We never share it.</FieldDescription>
+  <FieldError>{error}</FieldError>
+</FieldRoot>
+```
+
+In Vue, `label`, `description` and `error` can also be slots of `Field`.
+
+## Accessibility
+
+- The label points at the control (`for`), so a click on it focuses the control.
+- The control has `aria-describedby` with the hint, and with the error while there is one.
+- The error is announced politely (`aria-live="polite"`): it does not cut in while someone types.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `field` | `<div>` | `data-required`, `data-disabled`, `data-readonly`, `data-invalid` |
+| `field-label` | `<label>` | the same |
+| `field-description` | `<div>` | the same |
+| `field-error` | `<div>` | |
+
+## API
+
+### Field
+
+React:
+
+A whole field in one element.
+
+| Prop | Type | Description |
+|---|---|---|
+| `controlId` | `string` | Id of the control (input, select). Default: generated. |
+| `disabled` | `boolean` | Disables the control inside, unless it sets `disabled` itself. |
+| `readOnly` | `boolean` | Makes the control inside read-only, unless it sets that itself. |
+| `required` | `boolean` | Makes the control inside required, unless it sets that itself; the label gets `data-required`. |
+| `invalid` | `boolean` | The value has an error: `FieldError` shows and the control is marked invalid. |
+| `label` | `ReactNode` | Names the control inside. |
+| `description` | `ReactNode` | A hint under the label; screen readers read it with the control. |
+| `error` | `ReactNode` | The message. Any non-empty value makes the field `invalid`. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### FieldRoot
+
+React:
+
+Holds the state that the control and the other parts share.
+
+| Prop | Type | Description |
+|---|---|---|
+| `controlId` | `string` | Id of the control (input, select). Default: generated. |
+| `disabled` | `boolean` | Disables the control inside, unless it sets `disabled` itself. |
+| `readOnly` | `boolean` | Makes the control inside read-only, unless it sets that itself. |
+| `required` | `boolean` | Makes the control inside required, unless it sets that itself; the label gets `data-required`. |
+| `invalid` | `boolean` | The value has an error: `FieldError` shows and the control is marked invalid. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### FieldLabel
+
+React:
+
+The label of the control; a click on it moves focus there.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### FieldDescription
+
+React:
+
+A hint, read by screen readers after the label.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### FieldError
+
+React:
+
+The error message. On the page only while the field is `invalid`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+---
+
+Source: https://shapeon.onlibs.dev/components/input
+
+# Input
+
+A text input. It is a plain `<input>`, with a change handler that gives you the text and the state of the `Field` it is in.
+
+React:
+
+```tsx
+import { Input } from '@shapeon/react/input'
+import { useState } from 'react'
+
+export function SearchInput() {
+  const [text, setText] = useState('')
+  return (
+    <div>
+      <Input aria-label="Search" placeholder="Search" value={text} onValueChange={setText} />
+      <output>{text.length} characters</output>
+    </div>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Input } from '@shapeon/vue/input'
+import { ref } from 'vue'
+
+const text = ref('')
+</script>
+
+<template>
+  <div>
+    <Input v-model="text" aria-label="Search" placeholder="Search" />
+    <output>{{ text.length }} characters</output>
+  </div>
+</template>
+```
+
+## When to use
+
+Use `Input` for one line of free text: a name, an email, a search. For several lines, use `Textarea`. For numbers, a phone number or a code, use `NumberInput`, `MaskInput` or `PinInput`: they keep the value clean and send it without the formatting.
+
+## Examples
+
+### Controlled and uncontrolled
+
+`defaultValue` sets the first text, and a form reset returns to it. `value` with `onValueChange` (`v-model` in Vue) keeps the text in your state. `onValueChange` gets the text; `onChange` still works as on a plain `<input>`.
+
+```tsx
+<Input name="city" defaultValue="Toshkent" />
+<Input name="city" value={city} onValueChange={setCity} />
+```
+
+In Vue, `v-model.trim` and `v-model.number` work as on a plain `<input>`.
+
+### Every input attribute
+
+Every attribute of `<input>` works: `type`, `placeholder`, `autoComplete`, `inputMode`, `maxLength`, `pattern`.
+
+## Accessibility
+
+Name the input with a `Field`, a `<label for>`, or `aria-label`. Inside a `Field`, the input gets its id, its `aria-describedby` and `aria-invalid` from the field.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `input` | `<input>` | `data-disabled`, `data-readonly`, `data-invalid` |
+
+## API
+
+### Input
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `value` | `string \| number \| null` | Set it together with `onValueChange` to control the input. `null` is an empty text. |
+| `defaultValue` | `string \| number` | The text at first, when `value` is not set. A form reset returns to it. |
+| `onValueChange` | `(value: string, event: ChangeEvent<HTMLInputElement>) => void` | Called with the text on every change. `onChange` works as on a plain `<input>`. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+---
+
+Source: https://shapeon.onlibs.dev/components/select
+
+# Select
+
+Choose one item from a short list.
+
+React:
+
+```tsx
+import { Select } from '@shapeon/react/select'
+import { useState } from 'react'
+import { cities } from './data'
+
+export function CitySelect() {
+  const [city, setCity] = useState<number | null>(2)
+  return (
+    <div>
+      <Select
+        label="City"
+        name="city"
+        placeholder="Choose a city"
+        items={cities}
+        value={city}
+        onValueChange={setCity}
+      />
+      <output>value: {String(city)}</output>
+    </div>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Select } from '@shapeon/vue/select'
+import { ref } from 'vue'
+import { cities } from './data'
+
+const city = ref<number | null>(2)
+</script>
+
+<template>
+  <div>
+    <Select v-model="city" label="City" name="city" placeholder="Choose a city" :items="cities" />
+    <output>value: {{ String(city) }}</output>
+  </div>
+</template>
+```
+
+## When to use
+
+Use `Select` when there are a few to a few dozen choices and only one is picked. With many choices, or when people know what they look for, a list they can type into is faster: `Combobox`. With two to five choices that should all be visible, use `RadioGroup`.
+
+## Examples
+
+### Items
+
+`items` is a list of objects with `value`, `label` and, for a choice that cannot be picked, `disabled`. Keep your own fields: the change handler gives you the whole item as its second argument.
+
+```tsx
+<Select
+  items={cities}
+  value={city}
+  onValueChange={(value, { item }) => setRegion(item?.region ?? null)}
+/>
+```
+
+A number value comes back as a number. `null` means nothing is selected.
+
+### Custom content of the items
+
+Use the parts when an item needs more than its label. `SelectContent` without children shows every item; with children, the items are yours.
+
+React:
+
+```tsx
+import {
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectLabel,
+  SelectRoot,
+  SelectTrigger,
+  SelectValue,
+} from '@shapeon/react/select'
+import { useState } from 'react'
+import { cities } from './data'
+
+export function CityWithRegion() {
+  const [city, setCity] = useState<number | null>(null)
+  return (
+    <SelectRoot items={cities} value={city} onValueChange={setCity} name="city">
+      <SelectLabel>City</SelectLabel>
+      <SelectTrigger>
+        <SelectValue placeholder="Choose a city" />
+      </SelectTrigger>
+      <SelectContent>
+        {cities.map((item) => (
+          <SelectItem key={item.value} item={item}>
+            {item.label} <small>({item.region})</small>
+            <SelectItemIndicator> ✓</SelectItemIndicator>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </SelectRoot>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import {
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectLabel,
+  SelectRoot,
+  SelectTrigger,
+  SelectValue,
+} from '@shapeon/vue/select'
+import { ref } from 'vue'
+import { cities } from './data'
+
+const city = ref<number | null>(null)
+</script>
+
+<template>
+  <SelectRoot v-model="city" :items="cities" name="city">
+    <SelectLabel>City</SelectLabel>
+    <SelectTrigger>
+      <SelectValue placeholder="Choose a city" />
+    </SelectTrigger>
+    <SelectContent>
+      <SelectItem v-for="item in cities" :key="item.value" :item="item">
+        {{ item.label }} <small>({{ item.region }})</small>
+        <SelectItemIndicator> ✓</SelectItemIndicator>
+      </SelectItem>
+    </SelectContent>
+  </SelectRoot>
+</template>
+```
+
+The simple form takes `renderItem` (React) or an `item` slot (Vue) for the same, without the parts.
+
+### In a form
+
+Give `name`, and the form sends the selected item's `value`. Nothing is sent while nothing is selected. `required` stops the form until something is selected, and the browser points at the select. A form reset returns to `defaultValue`.
+
+### Inside a Field
+
+Leave out `label` inside a `Field`: the field's label names the select, and a click on it opens the list.
+
+```tsx
+<Field label="City" description="Where we deliver.">
+  <Select name="city" items={cities} />
+</Field>
+```
+
+### Position of the list
+
+The list opens below the trigger and flips when there is no room. `placement` and `offset` change that. Its size follows the trigger through `--shapeon-anchor-width` and `--shapeon-available-height` (see [Styling](https://shapeon.onlibs.dev/guide/styling#popups)).
+
+## Accessibility
+
+With focus on the trigger, while the list is closed:
+
+| Key | Does |
+|---|---|
+| Enter, Space, ↓, ↑ | Opens the list. |
+| ←, → | Selects the previous or next item, without opening. |
+| Home, End | Selects the first or last item. |
+| Letters | Selects the item whose label starts with them. |
+
+While the list is open:
+
+| Key | Does |
+|---|---|
+| ↓, ↑ | Moves the highlight. |
+| Home, End | Moves the highlight to the first or last item. |
+| Enter, Space | Selects the highlighted item and closes the list. |
+| Letters | Moves the highlight to the item whose label starts with them. |
+| Esc | Closes the list; focus goes back to the trigger. |
+| Tab | Closes the list and moves on. |
+
+The trigger is a `combobox` with the selected label as its value, and the list is a `listbox`. Disabled items are skipped.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `select-root` | `<div>` | `data-invalid`, `data-readonly` |
+| `select-label` | `<label>` | `data-disabled`, `data-invalid`, `data-readonly`, `data-required` |
+| `select-trigger` | `<button>` | `data-state="open"` / `"closed"`, `data-placeholder-shown`, `data-disabled`, `data-invalid`, `data-readonly` |
+| `select-value` | `<span>` | `data-disabled`, `data-invalid`, `data-focus` |
+| `select-positioner` | `<div>` | |
+| `select-content` | `<div>` | `data-state` |
+| `select-item` | `<div>` | `data-highlighted`, `data-state="checked"` / `"unchecked"`, `data-disabled` |
+| `select-item-indicator` | `<span>` | `data-state`; `hidden` unless its item is selected |
+
+## API
+
+### Select
+
+React:
+
+A whole select in one element. ARIA attributes, `tabIndex`, `autoFocus` and focus handlers go to the trigger, the rest to the element around it.
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: Item["value"] \| null, details: { item: Item \| null; }) => void` | Called with the new value; `details.item` is the whole item, with your extra fields. Both are `null` when the selection was cleared, for example by a form reset. |
+| `onOpenChange` | `(open: boolean) => void` | Called when the list opens or closes. |
+| `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
+| `value` | `Item["value"] \| null` | The selected value, `null` for none. Set it together with the change handler to control it. |
+| `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `name` | `string` | Sends the value with the form under this name. Nothing is sent while nothing is selected. |
+| `autoComplete` | `string` | A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… |
+| `placement` | `SelectPlacement` | Default `bottom-start`. |
+| `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
+| `placeholder` | `ReactNode` | Shown while nothing is selected. |
+| `renderItem` | `(item: Item) => ReactNode` | Content of an item. Default: its label. |
+
+Vue:
+
+A whole select in one element. ARIA attributes, `tabindex`, `autofocus`, `@focus` and `@blur` go to the trigger, the rest to the element around it.
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `Item["value"] \| null` | The selected value, for `v-model`. `null` for none. |
+| `onUpdate:modelValue` | `(value: Item["value"] \| null, details: { item: Item \| null; }) => void` | The second argument has the whole item, with your extra fields. |
+| `onUpdate:open` | `(open: boolean) => void` | For `v-model:open`. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
+| `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `name` | `string` | Sends the value with the form under this name. Nothing is sent while nothing is selected. |
+| `placement` | `SelectPlacement` | Default `bottom-start`. |
+| `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… |
+| `label` | `string` | Leave it out inside a `Field`, which has its own. |
+| `placeholder` | `string` | Shown while nothing is selected. |
+| `autofocus` | `boolean` | Focuses the trigger when the page opens. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### SelectRoot
+
+Holds the state. Renders a `<div>` around the label and the trigger.
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: Item["value"] \| null, details: { item: Item \| null; }) => void` | Called with the new value; `details.item` is the whole item, with your extra fields. Both are `null` when the selection was cleared, for example by a form reset. |
+| `onOpenChange` | `(open: boolean) => void` | Called when the list opens or closes. |
+| `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
+| `value` | `Item["value"] \| null` | The selected value, `null` for none. Set it together with the change handler to control it. |
+| `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `name` | `string` | Sends the value with the form under this name. Nothing is sent while nothing is selected. |
+| `autoComplete` | `string` | A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… |
+| `placement` | `SelectPlacement` | Default `bottom-start`. |
+| `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+
+Vue:
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `Item["value"] \| null` | The selected value, for `v-model`. `null` for none. |
+| `onUpdate:modelValue` | `(value: Item["value"] \| null, details: { item: Item \| null; }) => void` | The second argument has the whole item, with your extra fields. |
+| `onUpdate:open` | `(open: boolean) => void` | For `v-model:open`. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
+| `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `name` | `string` | Sends the value with the form under this name. Nothing is sent while nothing is selected. |
+| `placement` | `SelectPlacement` | Default `bottom-start`. |
+| `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### SelectLabel
+
+React:
+
+The label. Inside a `Field`, use the label of the field instead.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SelectTrigger
+
+React:
+
+The button that shows the value and opens the list.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SelectValue
+
+React:
+
+The label of the selected item, or the placeholder.
+
+| Prop | Type | Description |
+|---|---|---|
+| `placeholder` | `ReactNode` | Shown while nothing is selected. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SelectContent
+
+React:
+
+The list. On the page only while it is open. Without children it shows every item.
+
+| Prop | Type | Description |
+|---|---|---|
+| `portal` | `PortalTarget` | Default true: rendered at the end of `<body>`, so no container cuts it off. |
+| `positionerProps` | `HTMLAttributes<HTMLDivElement>` | Attributes of the element around the popup, which gives it its place. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SelectItem
+
+React:
+
+One choice. Without children it shows the label of its item.
+
+| Prop | Type | Description |
+|---|---|---|
+| `item` (required) | `ItemData<ItemValue>` | The item from `items` that this element shows. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SelectItemIndicator
+
+React:
+
+A mark inside the selected item. Hidden in the others.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### useSelect
+
+React:
+
+The select without components: spread the attributes on your own elements.
+
+| Returns | Type | Description |
+|---|---|---|
+| `open` (required) | `boolean` | Whether the list is open. |
+| `setOpen` (required) | `(open: boolean) => void` | Opens or closes the list. |
+| `value` (required) | `Item["value"] \| null` | The selected value; `null` also while its item is not in `items` yet. |
+| `item` (required) | `Item \| null` | The selected item, with your extra fields. |
+| `setValue` (required) | `(value: Item["value"] \| null) => void` | Selects a value, as a click on its item would: the change handler is called. |
+| `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
+| `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
+| `getTriggerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your trigger element. |
+| `getValueProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your value element. |
+| `getPositionerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your positioner element. |
+| `getContentProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your content element. |
+| `getItemProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | Attributes for your item element. |
+| `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | Attributes for your item-indicator element. |
+| `getHiddenSelectProps` (required) | `() => HTMLAttributes<HTMLElement>` | A hidden native `<select>` that sends the value with a form. Render it inside the root. |
+| `hiddenOptions` (required) | `{ value: string; label: string; selected: boolean; }[]` | The `<option>` elements of the hidden select. |
+
+Vue:
+
+The select without components: bind the attributes to your own elements with `v-bind`.
+
+| Returns | Type | Description |
+|---|---|---|
+| `open` (required) | `boolean` | Whether the list is open. |
+| `setOpen` (required) | `(open: boolean) => void` | Opens or closes the list. |
+| `value` (required) | `Item["value"] \| null` | The selected value; `null` also while its item is not in `items` yet. |
+| `item` (required) | `Item \| null` | The selected item, with your extra fields. |
+| `setValue` (required) | `(value: Item["value"] \| null) => void` | Selects a value, as a click on its item would: the change handler is called. |
+| `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
+| `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
+| `getTriggerProps` (required) | `() => HTMLAttributes` | Attributes for your trigger element. |
+| `getValueProps` (required) | `() => HTMLAttributes` | Attributes for your value element. |
+| `getPositionerProps` (required) | `() => HTMLAttributes` | Attributes for your positioner element. |
+| `getContentProps` (required) | `() => HTMLAttributes` | Attributes for your content element. |
+| `getItemProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item element. |
+| `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item-indicator element. |
+| `getHiddenSelectProps` (required) | `() => HTMLAttributes` | A hidden native `<select>` that sends the value with a form. Render it inside the root. |
+| `hiddenOptions` (required) | `{ value: string; label: string; selected: boolean; }[]` | The `<option>` elements of the hidden select. |
+
+---
+
+Source: https://shapeon.onlibs.dev/roadmap
+
+# Roadmap
+
+Shapeon grows in stages. Each stage is a set of components that apps need together. Everything is in 0.x until 1.0: the API may still change in a minor version, and the [releases](https://shapeon.onlibs.dev/releases) page says how to update.
+
+## Done
+
+| Stage | Components |
+|---|---|
+| Prototype | Button, Input with Field, Dialog, Select |
+| 0.1 Basics | Checkbox, RadioGroup, Switch, Textarea, Tabs, Menu, Tooltip, Toast, Alert, ConfirmDialog, Avatar, Pagination |
+
+## In progress: 0.2 Complex inputs
+
+For apps with many forms.
+
+| Component | Status |
+|---|---|
+| Progress, Breadcrumbs | Done |
+| CheckboxGroup | Done |
+| NumberInput | Done |
+| MaskInput (phone, card) | Done |
+| PinInput (codes from an SMS) | Done |
+| Combobox | Done |
+| MultiSelect | Next |
+| DatePicker, with ranges | Planned |
+| FileUpload | Planned |
+
+## Later
+
+| Stage | What |
+|---|---|
+| 0.3 Table | DataTable: sorting, selection, pages. The largest piece: Zag has no table, TanStack Table will be tried. |
+| Kit | A finished, good-looking style for every component, and the components that are only looks: Card, Tag, Skeleton, EmptyState. |
+| 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
+
+Also planned before 1.0: an MCP server for AI assistants (`@shapeon/mcp`), and checks with VoiceOver and NVDA by hand.
+
+## Before 1.0
+
+1.0 comes when all of this is true, not on a date:
+
+- The 0.1, 0.2 and 0.3 components and the kit are done.
+- At least two real apps, one in React and one in Vue, have used it every day.
+- The last two minor versions did not break the API.
+- The whole public API has been read through once more: names, defaults, extra exports.
+- The keyboard, axe, server rendering, memory and size tests pass, and VoiceOver and NVDA have been checked by hand.
+- These docs and a guide for moving from 0.x are ready.
+
+After 1.0, code that works keeps working until the next major version.
+
+## Not planned
+
+Charts, a text editor ([Writeon](https://writeon.onlibs.dev) is one), maps, carousels, icon sets and form validation are outside Shapeon.
+
+---
+
+Source: https://shapeon.onlibs.dev/releases
+
+# Releases
+
+Nothing is on npm yet. The versions below are stages in the repository. From the first published version on, each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks.
+
+## 0.2 (in progress)
+
+Complex inputs, for apps with many forms.
+
+- **Progress**: how much of a task is done, or an unknown amount. The length comes from CSS, through `--shapeon-progress`.
+- **Breadcrumbs**: where the page is in the site, with the current page marked.
+- **CheckboxGroup**: several values under one `name`, in the order of the items.
+- **NumberInput**: a number or `null`. The form gets the plain number (`1234.5`), whatever the screen shows (`$1,234.50`).
+- **MaskInput**: text in a fixed shape, such as `+998 (##) ###-##-##`. The form gets only the typed characters.
+- **PinInput**: a code in boxes, with SMS autofill (`otp`) and `autoSubmit`.
+- **Combobox**: one choice found by typing. The search ignores case, marks and the kind of apostrophe (`fargona` finds Fargʻona), or the app searches on a server.
+
+Coming in 0.2: MultiSelect, DatePicker and FileUpload.
+
+## 0.1
+
+The basics that almost every app needs.
+
+- Forms: **Checkbox**, **RadioGroup**, **Switch**, **Textarea**.
+- Overlays: **Menu** (with nested menus), **Tooltip**, **ConfirmDialog** (waits for its work).
+- Messages: **Toast** (`toaster.success('Saved')` from anywhere), **Alert**.
+- **Tabs**, **Avatar**, **Pagination** (links for search engines with `href`).
+
+## Prototype
+
+The architecture, tested on the simplest and the hardest cases: **Button**, **Input** with **Field**, **Dialog**, **Select**. One core drives React and Vue with the same DOM, and everything renders on the server.
