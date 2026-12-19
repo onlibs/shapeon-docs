@@ -349,6 +349,8 @@ const select = useSelect({ items: cities, name: 'city' })
 
 Use this level only when the parts cannot do what you need. You take over what the parts did for you, such as the hidden `<select>` that sends the value with a form.
 
+The hook also works the other two levels from outside: give its return to the component with `api`, and call its actions from anywhere. See [Control from outside](https://shapeon.onlibs.dev/guide/outside).
+
 ## Values
 
 Every control uses the same names:
@@ -543,6 +545,101 @@ Any validation library works the same way: give the control its `value` and chan
 ## A refused change
 
 If your change handler keeps the old value, the change does not happen: the screen and the form both stay on the value you hold. See [Core concepts](https://shapeon.onlibs.dev/guide/concepts#when-your-code-refuses-a-change).
+
+---
+
+Source: https://shapeon.onlibs.dev/guide/outside
+
+# Control from outside
+
+A button far from the calendar that moves it to the next month, a "Clear" link above a list, a dialog that opens from a menu: give the component the state of its hook with `api`, and work that state from anywhere.
+
+```tsx [React]
+import { DatePicker, useDatePicker } from '@shapeon/react/date-picker'
+
+function Delivery() {
+  const day = useDatePicker({ name: 'delivery' })
+  return (
+    <>
+      <DatePicker api={day} label="Delivery" />
+      <button type="button" onClick={() => day.setOpen(true)}>
+        Choose a day
+      </button>
+      <p>{day.open ? 'The calendar is open' : 'Closed'}</p>
+    </>
+  )
+}
+```
+
+```vue [Vue]
+<script setup lang="ts">
+import { DatePicker, useDatePicker } from '@shapeon/vue/date-picker'
+
+const day = useDatePicker({ name: 'delivery' })
+</script>
+
+<template>
+  <DatePicker :api="day" label="Delivery" />
+  <button type="button" @click="day.setOpen(true)">Choose a day</button>
+  <p>{{ day.open ? 'The calendar is open' : 'Closed' }}</p>
+</template>
+```
+
+The hook is the same one as at the [third level](https://shapeon.onlibs.dev/guide/concepts#_3-the-hook), and the component draws as it always does. Its state is reactive: `day.open` changes on the page as the picker opens and closes, with nothing to subscribe to. The API table of each component lists what its hook gives: values such as `value` and `open`, and actions such as `setValue`, `setOpen` and `focus`.
+
+Every component that has state takes `api`, in its simple form and in its root: Checkbox, CheckboxGroup, Combobox, DatePicker, DateRangePicker, Dialog, FileUpload, MaskInput, Menu, MultiSelect, NumberInput, Pagination, PinInput, RadioGroup, Select, Switch, Tabs and Tooltip. Toasts are worked from anywhere already, through their store (`toaster.show`), and ConfirmDialog through `open` and `onOpenChange` (`v-model:open`); Avatar has no state to work.
+
+## The options go to the hook
+
+With `api`, the hook has the options: `name`, `items`, `value`, the handlers, and in Vue `v-model` and the events too. The component takes only what it draws, such as `label`, its icons or `renderItem`. Where a component needs an option (`items`, `mask`, `pageCount`), the types take it or an `api`, not both. For every component, in development the console names an option given to the component next to its `api`.
+
+```tsx [React]
+const city = useSelect({ items: cities, name: 'city', onValueChange: save })
+
+<Select api={city} label="City" />
+```
+
+```vue [Vue]
+const city = useSelect({ items: cities, name: 'city', onValueChange: save })
+
+<Select :api="city" label="City" />
+```
+
+## Where to call the hook
+
+The state lives where the hook is called. To work a component from somewhere else on the page, call its hook in a component that holds both, as with any state of React or Vue.
+
+Inside a [`Field`](https://shapeon.onlibs.dev/components/field), call the hook inside the field too: a hook takes its id, label and error from the field around it. A component in a Field whose hook was called outside it is left without the field's label, and the console says so in development.
+
+```tsx [React]
+// The hook inside the Field.
+function Day() {
+  const day = useDatePicker({ name: 'day' })
+  return <DatePicker api={day} />
+}
+
+<Field label="Delivery day">
+  <Day />
+</Field>
+```
+
+```vue [Vue]
+<!-- Day.vue: the hook inside the Field. -->
+<script setup lang="ts">
+const day = useDatePicker({ name: 'day' })
+</script>
+
+<template>
+  <DatePicker :api="day" />
+</template>
+
+<!-- The page -->
+<Field label="Delivery day">
+  <Day />
+</Field>
+```
+
+Give `api` from the first render on, or never: a component keeps for its life the state it started with. React stops with an error when `api` comes or goes, and in Vue the console says so in development. A submenu takes no `api`; give it to the menu at the top.
 
 ---
 
@@ -1613,6 +1710,7 @@ A whole checkbox in one element; `children` is its label.
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseCheckboxReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -1642,6 +1740,7 @@ Holds the state. Renders a `<label>`, so a click anywhere in it counts. ARIA att
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseCheckboxReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -1841,6 +1940,7 @@ React:
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseCheckboxGroupReturn<Item>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `renderItem` | `(item: Item) => ReactNode` | Content of the label of an item. Default: its text. |
 
@@ -1848,8 +1948,6 @@ Vue:
 
 | Prop | Type | Description |
 |---|---|---|
-| `modelValue` | `readonly Item["value"][]` | The ticked values, for `v-model`. |
-| `onUpdate:modelValue` | `(value: Item["value"][], details: { items: Item[]; }) => void` | The second argument has the ticked items, with your extra fields. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `name` | `string` | Sends the value with the form under this name. |
 | `defaultValue` | `readonly Item["value"][]` | Ticked at first, when `value` is not set. A form reset returns to it, or without it to the first `value`. |
@@ -1861,6 +1959,9 @@ Vue:
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `orientation` | `"vertical" \| "horizontal"` | How the items stand, for CSS. Default `vertical`. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `modelValue` | `readonly Item["value"][]` | The ticked values, for `v-model`. |
+| `onUpdate:modelValue` | `(value: Item["value"][], details: { items: Item[]; }) => void` | The second argument has the ticked items, with your extra fields. |
+| `api` | `UseCheckboxGroupReturn<Item> \| CheckboxGroupApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
@@ -1885,6 +1986,7 @@ Holds the state. Renders a `<div>`; without children it shows a `Checkbox` for e
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseCheckboxGroupReturn<Item>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 
 Vue:
 
@@ -1905,6 +2007,7 @@ Holds the state. Renders a `<div>`; without a slot it shows a `Checkbox` for eve
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `orientation` | `"vertical" \| "horizontal"` | How the items stand, for CSS. Default `vertical`. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `api` | `UseCheckboxGroupReturn<Item> \| CheckboxGroupApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
 ### CheckboxGroupLabel
@@ -2071,6 +2174,7 @@ React:
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseRadioGroupReturn<Item>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `renderItem` | `(item: Item) => ReactNode` | Content of the label of an item. Default: its text. |
 
@@ -2092,6 +2196,7 @@ Vue:
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `orientation` | `"vertical" \| "horizontal"` | How the items stand. Told to screen readers and to CSS. Default `vertical`. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `api` | `UseRadioGroupReturn<Item> \| RadioGroupApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
@@ -2116,6 +2221,7 @@ Holds the state. Renders a `<div>`; without children it shows every item.
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseRadioGroupReturn<Item>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 
 Vue:
 
@@ -2137,6 +2243,7 @@ Holds the state. Renders a `<div>`; without a slot it shows every item.
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `orientation` | `"vertical" \| "horizontal"` | How the items stand. Told to screen readers and to CSS. Default `vertical`. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `api` | `UseRadioGroupReturn<Item> \| RadioGroupApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
 ### RadioGroupLabel
@@ -2333,6 +2440,7 @@ A whole switch in one element; `children` is its label.
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseSwitchReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -2361,6 +2469,7 @@ Holds the state. Renders a `<label>`, so a click anywhere in it counts. ARIA att
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseSwitchReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -2705,6 +2814,7 @@ A whole select in one element. ARIA attributes, `tabIndex`, `autoFocus` and focu
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseSelectReturn<Item>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `placeholder` | `ReactNode` | Shown while nothing is selected. |
 | `renderItem` | `(item: Item) => ReactNode` | Content of an item. Default: its label. |
@@ -2738,6 +2848,7 @@ A whole select in one element. ARIA attributes, `tabindex`, `autofocus`, `@focus
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
 | `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… |
+| `api` | `UseSelectReturn<Item> \| SelectApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
 | `placeholder` | `string` | Shown while nothing is selected. |
 | `autofocus` | `boolean` | Focuses the trigger when the page opens. |
@@ -2773,6 +2884,7 @@ React:
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseSelectReturn<Item>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 
 Vue:
 
@@ -2800,6 +2912,7 @@ Vue:
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
 | `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… |
+| `api` | `UseSelectReturn<Item> \| SelectApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
 ### SelectLabel
@@ -3286,6 +3399,7 @@ A whole combobox in one element. ARIA attributes, `tabIndex`, `autoFocus` and fo
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseComboboxReturn<Item>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` | `"div"` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `renderItem` | `(item: Item) => ReactNode` | Content of an item. Default: its label. |
@@ -3326,6 +3440,7 @@ A whole combobox in one element. ARIA attributes, `tabindex`, `autofocus`, `@foc
 | `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default: the provider's texts, else `No results`. |
 | `loadingLabel` | `string` | Said to screen readers while results load. Default: the provider's texts, else `Loading results`. |
 | `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. |
+| `api` | `UseComboboxReturn<Item> \| ComboboxApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
 | `autofocus` | `boolean` | Focuses the input when the page opens. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
@@ -3367,6 +3482,7 @@ React:
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseComboboxReturn<Item>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` | `"div"` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -3402,6 +3518,7 @@ Vue:
 | `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default: the provider's texts, else `No results`. |
 | `loadingLabel` | `string` | Said to screen readers while results load. Default: the provider's texts, else `Loading results`. |
 | `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. |
+| `api` | `UseComboboxReturn<Item> \| ComboboxApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
 ### ComboboxLabel
@@ -3797,6 +3914,7 @@ A whole multi-select in one element. ARIA attributes, `tabIndex`, `autoFocus` an
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseMultiSelectReturn<Item>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `placeholder` | `ReactNode` | Shown while nothing is selected. |
 | `renderItem` | `(item: Item) => ReactNode` | Content of an item. Default: its label. |
@@ -3830,6 +3948,7 @@ A whole multi-select in one element. ARIA attributes, `tabindex`, `autofocus`, `
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
 | `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`. |
+| `api` | `UseMultiSelectReturn<Item> \| MultiSelectApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
 | `placeholder` | `string` | Shown while nothing is selected. |
 | `autofocus` | `boolean` | Focuses the trigger when the page opens. |
@@ -3865,6 +3984,7 @@ React:
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseMultiSelectReturn<Item>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 
 Vue:
 
@@ -3892,6 +4012,7 @@ Vue:
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
 | `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`. |
+| `api` | `UseMultiSelectReturn<Item> \| MultiSelectApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
 ### MultiSelectLabel
@@ -4333,6 +4454,7 @@ A whole date picker in one element: a label, an input, a button and the calendar
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `api` | `UseDatePickerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `prevTrigger` | `ReactNode` | What the button to the month before shows, such as an icon: `‹` when left out, nothing with `null`. |
 | `nextTrigger` | `ReactNode` | What the button to the month after shows, such as an icon: `›` when left out, nothing with `null`. |
@@ -4376,6 +4498,7 @@ Holds the state of one day. Renders a `<div>` with the hidden input that sends i
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `api` | `UseDatePickerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -4420,6 +4543,7 @@ Holds the state of a range. The parts of DatePicker work inside it.
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `api` | `UseDatePickerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -4635,6 +4759,7 @@ A whole date range picker in one element: a label, two inputs, a button and the 
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `api` | `UseDatePickerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `prevTrigger` | `ReactNode` | What the button to the month before shows, such as an icon: `‹` when left out, nothing with `null`. |
 | `nextTrigger` | `ReactNode` | What the button to the month after shows, such as an icon: `›` when left out, nothing with `null`. |
@@ -4885,6 +5010,7 @@ A whole number input in one element. ARIA attributes, `tabIndex`, `autoFocus` an
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseNumberInputReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
@@ -4919,6 +5045,7 @@ Holds the state. Renders a `<div>`, with the hidden input that sends the number.
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseNumberInputReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -5164,6 +5291,7 @@ A text input in the shape of its mask, with the hidden input that sends what was
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseMaskInputReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -5339,6 +5467,7 @@ A whole pin input in one element.
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UsePinInputReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
@@ -5372,6 +5501,7 @@ Holds the state. Renders a `<div>`, with the hidden input that sends the code.
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UsePinInputReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -5707,6 +5837,7 @@ A whole file upload in one element: a label, the drop zone with a button, the ta
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseFileUploadReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `dropText` | `ReactNode` | The text of the drop zone. Default `Drop a file here, or`. |
 | `chooseText` | `ReactNode` | The text of the button that opens the picker. Default `Choose a file` (`Choose files`). |
@@ -5742,6 +5873,7 @@ Holds the state. Renders a `<div>`, with the hidden file input that the form rea
 | `name` | `string` | Sends the value with the form under this name. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseFileUploadReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -6091,6 +6223,7 @@ A whole dialog in one element. Other attributes, such as `className`, go to the 
 | `initialFocus` | `() => HTMLElement \| null` | The element that gets focus on opening. Default: the first one that can have it. |
 | `finalFocus` | `() => HTMLElement \| null` | The element that gets focus on closing. Default: the one that had it before. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseDialogReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `trigger` | `ReactNode` | Content of the button that opens the dialog. Leave it out to open with `open`. |
 | `title` (required) | `ReactNode` | The heading of the dialog; it names the dialog for screen readers. |
 | `description` | `ReactNode` | The text under the title; screen readers read it when the dialog opens. |
@@ -6118,6 +6251,7 @@ Holds the state. Renders no element.
 | `initialFocus` | `() => HTMLElement \| null` | The element that gets focus on opening. Default: the first one that can have it. |
 | `finalFocus` | `() => HTMLElement \| null` | The element that gets focus on closing. Default: the one that had it before. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseDialogReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 
 Vue:
 
@@ -6527,6 +6661,7 @@ A whole menu in one element. Written as its trigger: `children`, `as` and every 
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseMenuReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -6543,6 +6678,7 @@ A whole menu in one element. Written as its trigger: the slot, `as` and every ot
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseMenuReturn \| MenuApi<HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
 ### MenuRoot
@@ -6560,6 +6696,7 @@ Holds the state. Renders no element. A `MenuRoot` inside the content of another 
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseMenuReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 
 Vue:
 
@@ -6873,6 +7010,7 @@ A whole tooltip in one element. Written as its trigger: `children`, `as` and eve
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `openDelay` | `number` | Milliseconds before it opens under the pointer. At once on keyboard focus. Default 400. |
 | `closeDelay` | `number` | Milliseconds before it closes. Default 150. |
+| `api` | `UseTooltipReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -6897,6 +7035,7 @@ Holds the state. Renders no element.
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseTooltipReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 
 Vue:
 
@@ -7451,6 +7590,7 @@ Whole tabs in one element. Without `value` and `defaultValue` the first tab is o
 | `orientation` | `"vertical" \| "horizontal"` | Which arrow keys move between the tabs. Default `horizontal`. |
 | `activation` | `"automatic" \| "manual"` | `automatic`: arrow keys open the tab they reach. `manual`: they only move the focus, and Enter or Space opens it; better when a panel loads slowly. Default `automatic`. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseTabsReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `items` (required) | `readonly Item[]` | The tabs: `value`, `label`, `disabled`, and the `content` of their panel. |
 | `renderItem` | `(item: Item) => ReactNode` | Content of a tab. Default: its `label`. |
 | `renderContent` | `(item: Item) => ReactNode` | Content of a panel. Default: its `content`. |
@@ -7468,6 +7608,7 @@ Whole tabs in one element. Without `v-model` and `default-value` the first tab i
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `orientation` | `"vertical" \| "horizontal"` | Which arrow keys move between the tabs. Default `horizontal`. |
 | `activation` | `"automatic" \| "manual"` | `automatic`: arrow keys open the tab they reach. `manual`: they only move the focus, and Enter or Space opens it; better when a panel loads slowly. Default `automatic`. |
+| `api` | `UseTabsReturn \| TabsApi<HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `items` (required) | `readonly Item[]` | The tabs: `value`, `label` and `disabled`; their panels come from slots. |
 | `keepMounted` | `boolean` | Keeps every panel on the page, hidden while another one is open. Default false. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
@@ -7486,6 +7627,7 @@ React:
 | `orientation` | `"vertical" \| "horizontal"` | Which arrow keys move between the tabs. Default `horizontal`. |
 | `activation` | `"automatic" \| "manual"` | `automatic`: arrow keys open the tab they reach. `manual`: they only move the focus, and Enter or Space opens it; better when a panel loads slowly. Default `automatic`. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseTabsReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 
 Vue:
 
@@ -7497,6 +7639,7 @@ Vue:
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `orientation` | `"vertical" \| "horizontal"` | Which arrow keys move between the tabs. Default `horizontal`. |
 | `activation` | `"automatic" \| "manual"` | `automatic`: arrow keys open the tab they reach. `manual`: they only move the focus, and Enter or Space opens it; better when a panel loads slowly. Default `automatic`. |
+| `api` | `UseTabsReturn \| TabsApi<HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
 ### TabsList
@@ -7662,7 +7805,6 @@ A whole pagination in one element.
 
 | Prop | Type | Description |
 |---|---|---|
-| `linkAs` | `ElementType` | With `href`: the link of your router, which takes `href`. Default `a`. |
 | `onPageChange` | `(page: number) => void` | Not called for links: there the address changes. |
 | `pageCount` (required) | `number` | How many pages there are: `Math.ceil(total / pageSize)`. Without any, one is shown. |
 | `page` | `number` | The current page, from 1. Set it together with the change handler to control it. |
@@ -7675,6 +7817,8 @@ A whole pagination in one element.
 | `previousLabel` | `string` | Default: the provider's texts, else `Previous page`. |
 | `nextLabel` | `string` | Default: the provider's texts, else `Next page`. |
 | `pageLabel` | `string` | The name of one page. Default: the provider's texts, else `Page {page}`. |
+| `api` | `UsePaginationReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `linkAs` | `ElementType` | With `href`: the link of your router, which takes `href`. Default `a`. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -7689,7 +7833,6 @@ Holds the state. Renders a `<nav>`; without children it shows the arrows and the
 
 | Prop | Type | Description |
 |---|---|---|
-| `linkAs` | `ElementType` | With `href`: the link of your router, which takes `href`. Default `a`. |
 | `onPageChange` | `(page: number) => void` | Not called for links: there the address changes. |
 | `pageCount` (required) | `number` | How many pages there are: `Math.ceil(total / pageSize)`. Without any, one is shown. |
 | `page` | `number` | The current page, from 1. Set it together with the change handler to control it. |
@@ -7702,6 +7845,8 @@ Holds the state. Renders a `<nav>`; without children it shows the arrows and the
 | `previousLabel` | `string` | Default: the provider's texts, else `Previous page`. |
 | `nextLabel` | `string` | Default: the provider's texts, else `Next page`. |
 | `pageLabel` | `string` | The name of one page. Default: the provider's texts, else `Page {page}`. |
+| `api` | `UsePaginationReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `linkAs` | `ElementType` | With `href`: the link of your router, which takes `href`. Default `a`. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -8453,6 +8598,10 @@ Source: https://shapeon.onlibs.dev/releases
 # Releases
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
+
+## Next
+
+- **Control from outside**: every component with state takes `api`, the return of its hook. The component works on that state, and the page reads it and calls its actions from any button: `setOpen`, `setValue`, `focus` and the rest. See [Control from outside](https://shapeon.onlibs.dev/guide/outside).
 
 ## 0.2.0
 
