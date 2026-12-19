@@ -4191,6 +4191,68 @@ The calendar shows the days of a month; the button with the month's name turns i
 
 The calendar is drawn only in the browser, so "today" is the reader's day, not the server's.
 
+### The buttons of the calendar
+
+The buttons to the month before and after show `‹` and `›`. Give your icons with `prevTrigger` and `nextTrigger` (React), or the `prev-trigger` and `next-trigger` slots (Vue). `null` leaves a button empty, for an icon drawn with CSS. The buttons keep their names for screen readers (`Previous month`, in the language of the [texts](https://shapeon.onlibs.dev/guide/texts)), so an icon needs no words. Words of your own in a button need the same words as its name, with `aria-label`: what a reader sees and what a screen reader says must match.
+
+```tsx [React]
+<DatePicker
+  label="Delivery"
+  name="delivery"
+  prevTrigger={<ChevronLeft />}
+  nextTrigger={<ChevronRight />}
+/>
+```
+
+```vue [Vue]
+<DatePicker v-model="day" label="Delivery" name="delivery">
+  <template #prev-trigger><ChevronLeft /></template>
+  <template #next-trigger><ChevronRight /></template>
+</DatePicker>
+```
+
+For a calendar of your own shape, build it from its parts: `DatePickerCalendar` holds `DatePickerViewControl` (the header: `DatePickerPrevTrigger`, `DatePickerViewTrigger` with the month's name, `DatePickerNextTrigger`) and `DatePickerTable`. Each part left without children draws what it draws by default, so change only what you need: here the header goes under the days, the title first.
+
+```tsx [React]
+<DatePickerRoot name="delivery">
+  <DatePickerLabel>Delivery</DatePickerLabel>
+  <DatePickerControl>
+    <DatePickerInput />
+    <DatePickerTrigger />
+  </DatePickerControl>
+  <DatePickerContent>
+    <DatePickerCalendar>
+      <DatePickerTable />
+      <DatePickerViewControl>
+        <DatePickerViewTrigger />
+        <DatePickerPrevTrigger><ChevronLeft /></DatePickerPrevTrigger>
+        <DatePickerNextTrigger><ChevronRight /></DatePickerNextTrigger>
+      </DatePickerViewControl>
+    </DatePickerCalendar>
+  </DatePickerContent>
+</DatePickerRoot>
+```
+
+```vue [Vue]
+<DatePickerRoot v-model="day" name="delivery">
+  <DatePickerLabel>Delivery</DatePickerLabel>
+  <DatePickerControl>
+    <DatePickerInput />
+    <DatePickerTrigger />
+  </DatePickerControl>
+  <DatePickerContent>
+    <DatePickerCalendar>
+      <DatePickerTable />
+      <DatePickerViewControl>
+        <DatePickerViewTrigger />
+        <DatePickerPrevTrigger><ChevronLeft /></DatePickerPrevTrigger>
+        <DatePickerNextTrigger><ChevronRight /></DatePickerNextTrigger>
+      </DatePickerViewControl>
+    </DatePickerCalendar>
+  </DatePickerContent>
+</DatePickerRoot>
+```
+
 ### In a form
 
 `required` stops the form until a day is chosen. A form reset returns to `defaultValue`, or to the first value of a controlled picker. If your change handler refuses a day, the old day and its text stay. Inside a `Field`, leave out `label`: the field's label names the input.
@@ -4228,7 +4290,7 @@ The days are a `grid`, each cell named with its whole date. The two inputs of a 
 | `date-picker-clear-trigger` | `<button>` | `data-disabled` |
 | `date-picker-positioner` | `<div>` | |
 | `date-picker-content` | `<div>`, the calendar | `data-state`, `data-placement` |
-| `date-picker-view` | `<div>` | `data-view="day"` / `"month"` / `"year"` |
+| `date-picker-view` | `<div>`, the calendar | `data-view="day"` / `"month"` / `"year"` |
 | `date-picker-view-control` | `<div>`, around the three buttons | `data-view` |
 | `date-picker-prev-trigger`, `date-picker-next-trigger` | `<button>` | `data-disabled` |
 | `date-picker-view-trigger` | `<button>`, the month's name | `data-view` |
@@ -4275,6 +4337,8 @@ A whole date picker in one element: a label, an input, a button and the calendar
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
+| `prevTrigger` | `ReactNode` | What the button to the month before shows, such as an icon: `‹` when left out, nothing with `null`. |
+| `nextTrigger` | `ReactNode` | What the button to the month after shows, such as an icon: `›` when left out, nothing with `null`. |
 
 Vue:
 
@@ -4452,11 +4516,81 @@ Vue:
 
 Not in Vue.
 
+### DatePickerPrevTrigger
+
+React:
+
+The button to the month, year or decade before. Named for screen readers; `‹` without children.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DatePickerNextTrigger
+
+React:
+
+The button to the month, year or decade after. Named for screen readers; `›` without children.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DatePickerViewTrigger
+
+React:
+
+The title of the calendar (`December 2026`), a button to the months, then to the years.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DatePickerViewControl
+
+React:
+
+The header of the calendar. Without children: `DatePickerPrevTrigger`, `DatePickerViewTrigger`, `DatePickerNextTrigger`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DatePickerTable
+
+React:
+
+The days, months or years of the calendar, in rows.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
 ### DatePickerCalendar
 
 React:
 
-The calendar: the days of a month, or the months of a year, or the years of a decade.
+The calendar: the days of a month, or the months of a year, or the years of a decade. Without children: `DatePickerViewControl` and `DatePickerTable`.
 
 | Prop | Type | Description |
 |---|---|---|
@@ -4505,6 +4639,8 @@ A whole date range picker in one element: a label, two inputs, a button and the 
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
+| `prevTrigger` | `ReactNode` | What the button to the month before shows, such as an icon: `‹` when left out, nothing with `null`. |
+| `nextTrigger` | `ReactNode` | What the button to the month after shows, such as an icon: `›` when left out, nothing with `null`. |
 
 Vue:
 
@@ -8335,6 +8471,7 @@ Complex inputs, for apps with many forms.
 - **DatePicker** and **DateRangePicker**: a day or a range, typed or chosen in a calendar. The value and the form get ISO dates (`2026-12-18`), the same day in every time zone; typed text is read strictly, in the order of the locale.
 - **FileUpload**: files dropped on a zone or picked, with limits by kind, number and size, and a reason for each refused file. The files go with the form.
 - **Texts and languages**: every component in Uzbek, Russian or your own words, from one `ShapeonProvider`. Uzbek and Russian dates are the same in every browser and on the server, also in Chromium, which has no Uzbek dates of its own. So are numbers: NumberInput now writes and reads them itself, and is 10 kB smaller.
+- **Calendar buttons**: the header of the calendar is made of parts (`DatePickerViewControl`, `DatePickerPrevTrigger`, `DatePickerViewTrigger`, `DatePickerNextTrigger`, `DatePickerTable`), and the simple forms take your icons for its buttons (`prevTrigger`, `nextTrigger`; the `prev-trigger` and `next-trigger` slots in Vue).
 - **Long lists**: Combobox, Select and MultiSelect load their items page by page as the list is scrolled (`hasMore`, `onLoadMore`), with your own spinner in the loading part; each search and page gets a signal that the next one ends.
 
 ## 0.1
