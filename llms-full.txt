@@ -365,9 +365,14 @@ Every control uses the same names:
 
 Give `defaultValue`, and the component keeps the value itself. Give `value` together with `onValueChange`, and your state decides:
 
-```tsx
+```tsx [React]
 <Select items={cities} defaultValue={2} />                         // the component keeps it
 <Select items={cities} value={city} onValueChange={setCity} />     // your state keeps it
+```
+
+```vue [Vue]
+<Select :items="cities" :default-value="2" />   <!-- the component keeps it -->
+<Select v-model="city" :items="cities" />       <!-- your ref keeps it -->
 ```
 
 `undefined` at first means "not controlled". Once you have given a value, a later `undefined` means "empty". So a plain `useState()` or `ref()` works without a starting value.
@@ -376,7 +381,7 @@ Give `defaultValue`, and the component keeps the value itself. Give `value` toge
 
 If `onValueChange` does not change your state, the change does not happen. The screen and the form go back to the value you hold:
 
-```tsx
+```tsx [React]
 <Select
   items={cities}
   value={city}
@@ -386,12 +391,25 @@ If `onValueChange` does not change your state, the change does not happen. The s
 />
 ```
 
+```vue [Vue]
+<!-- Xiva cannot be chosen today -->
+<Select
+  :items="cities"
+  :model-value="city"
+  @update:model-value="(next) => { if (next !== 4) city = next }"
+/>
+```
+
 ### The handler's arguments
 
 The first argument is always the value itself, so `onValueChange={setCity}` works. More details come second:
 
-```tsx
+```tsx [React]
 onValueChange={(value, { item }) => console.log(value, item?.region)}
+```
+
+```vue [Vue]
+@update:model-value="(value, { item }) => console.log(value, item?.region)"
 ```
 
 ## Items
@@ -427,12 +445,17 @@ The component you pass must render one DOM element and pass its props on to it.
 
 A handler you put on a part runs before the part's own. Call `event.preventDefault()` in it, and the part skips what it would have done:
 
-```tsx
+```tsx [React]
 <SelectTrigger
   onKeyDown={(event) => {
     if (event.key === 'ArrowDown') event.preventDefault() // no list on ArrowDown here
   }}
 />
+```
+
+```vue [Vue]
+<!-- no list on ArrowDown here -->
+<SelectTrigger @keydown="(event) => { if (event.key === 'ArrowDown') event.preventDefault() }" />
 ```
 
 ## Where attributes go
@@ -536,9 +559,15 @@ An `error` that is not empty marks the field invalid. The control gets `aria-inv
 
 Any validation library works the same way: give the control its `value` and change handler from the library, and pass the library's error message to `Field`'s `error`.
 
-```tsx
+```tsx [React]
 <Field label="Email" error={errors.email?.message}>
   <Input value={email} onValueChange={setEmail} />
+</Field>
+```
+
+```vue [Vue]
+<Field label="Email" :error="errors.email">
+  <Input v-model="email" />
 </Field>
 ```
 
@@ -738,9 +767,14 @@ States are `data-*` attributes. Most are present or absent, with no value:
 
 `className` (React) and `class` (Vue) go on the part's element, so any CSS tool works. With Tailwind, the `data-*` variants read the states:
 
-```tsx
+```tsx [React]
 <SelectTrigger className="rounded-lg border px-3 py-1.5 data-[state=open]:ring-2" />
 <SelectItem item={city} className="rounded px-2 data-[highlighted]:bg-indigo-50" />
+```
+
+```vue [Vue]
+<SelectTrigger class="rounded-lg border px-3 py-1.5 data-[state=open]:ring-2" />
+<SelectItem :item="city" class="rounded px-2 data-[highlighted]:bg-indigo-50" />
 ```
 
 ## Popups
@@ -780,9 +814,14 @@ Shapeon draws no looks. A few parts get an inline style only because they would 
 
 Your `style` wins over these: Shapeon puts yours over its own, property by property, and keeps the rest; a property you leave `undefined` keeps Shapeon's. On a positioner that includes the place of the popup: change it there only to put the popup somewhere else on purpose. A class cannot beat an inline style, so use `style` for these few properties, or the variables they read: the toaster is above everything through `--shapeon-toaster-z-index`.
 
-```tsx
+```tsx [React]
 // Your own position for a checkbox, on a label that is already positioned.
 <Checkbox style={{ position: 'absolute', top: 8 }}>Remember me</Checkbox>
+```
+
+```vue [Vue]
+<!-- Your own position for a checkbox, on a label that is already positioned. -->
+<Checkbox :style="{ position: 'absolute', top: '8px' }">Remember me</Checkbox>
 ```
 
 ## Signs and icons
@@ -1217,8 +1256,12 @@ Use `Button` for an action: save, send, open. For going to another page, use a l
 
 While `loading` is on, the button ignores clicks, so a second click cannot send a form twice. It keeps focus and is announced as busy. `disabled` would drop focus to the top of the page instead.
 
-```tsx
+```tsx [React]
 <Button type="submit" loading={saving}>Save</Button>
+```
+
+```vue [Vue]
+<Button type="submit" :loading="saving">Save</Button>
 ```
 
 ### Inside a form
@@ -1348,7 +1391,13 @@ Wrap every form control that needs a hint or an error in a `Field`. It works wit
 
 `required`, `disabled`, `readOnly` and `invalid` on the field reach the control inside, unless the control sets them itself. The label gets `data-required` too, to draw a `*`.
 
-```tsx
+```tsx [React]
+<Field label="Email" required>
+  <Input name="email" type="email" />
+</Field>
+```
+
+```vue [Vue]
 <Field label="Email" required>
   <Input name="email" type="email" />
 </Field>
@@ -1358,12 +1407,21 @@ Wrap every form control that needs a hint or an error in a `Field`. It works wit
 
 The parts let you put the label, the hint and the error where you want:
 
-```tsx
+```tsx [React]
 <FieldRoot invalid={Boolean(error)}>
   <FieldLabel>Email</FieldLabel>
   <Input name="email" />
   <FieldDescription>We never share it.</FieldDescription>
   <FieldError>{error}</FieldError>
+</FieldRoot>
+```
+
+```vue [Vue]
+<FieldRoot :invalid="Boolean(error)">
+  <FieldLabel>Email</FieldLabel>
+  <Input name="email" />
+  <FieldDescription>We never share it.</FieldDescription>
+  <FieldError>{{ error }}</FieldError>
 </FieldRoot>
 ```
 
@@ -1522,9 +1580,14 @@ Use `Input` for one line of free text: a name, an email, a search. For several l
 
 `defaultValue` sets the first text, and a form reset returns to it. `value` with `onValueChange` (`v-model` in Vue) keeps the text in your state. `onValueChange` gets the text; `onChange` still works as on a plain `<input>`.
 
-```tsx
+```tsx [React]
 <Input name="city" defaultValue="Toshkent" />
 <Input name="city" value={city} onValueChange={setCity} />
+```
+
+```vue [Vue]
+<Input name="city" default-value="Toshkent" />
+<Input v-model="city" name="city" />
 ```
 
 In Vue, `v-model.trim` and `v-model.number` work as on a plain `<input>`.
@@ -1745,7 +1808,11 @@ Use `Checkbox` for one choice that the user confirms later, with a button: "I ag
 
 Give `name`, and the form sends `value` while the box is checked: `on` by default, as in HTML. Nothing is sent while it is not checked. `required` stops the form until it is checked.
 
-```tsx
+```tsx [React]
+<Checkbox name="terms" required>I agree to the terms</Checkbox>
+```
+
+```vue [Vue]
 <Checkbox name="terms" required>I agree to the terms</Checkbox>
 ```
 
@@ -1987,8 +2054,16 @@ Give `name`, and the form sends each ticked value under it: `days=1&days=3`. A f
 
 Without `items`, put your own `Checkbox` elements inside `CheckboxGroupRoot`, each with a `value`. A checkbox with `checked` instead, such as an "All" box, can stand in the group without being part of its value.
 
-```tsx
+```tsx [React]
 <CheckboxGroupRoot name="chores" value={chosen} onValueChange={setChosen}>
+  <CheckboxGroupLabel>Chores</CheckboxGroupLabel>
+  <Checkbox value="dishes">Dishes</Checkbox>
+  <Checkbox value="laundry">Laundry</Checkbox>
+</CheckboxGroupRoot>
+```
+
+```vue [Vue]
+<CheckboxGroupRoot v-model="chosen" name="chores">
   <CheckboxGroupLabel>Chores</CheckboxGroupLabel>
   <Checkbox value="dishes">Dishes</Checkbox>
   <Checkbox value="laundry">Laundry</Checkbox>
@@ -2707,11 +2782,22 @@ Use `Select` when there are a few to a few dozen choices and only one is picked.
 
 `items` is a list of objects with `value`, `label` and, for a choice that cannot be picked, `disabled`. Keep your own fields: the change handler gives you the whole item as its second argument.
 
-```tsx
+```tsx [React]
 <Select
   items={cities}
   value={city}
-  onValueChange={(value, { item }) => setRegion(item?.region ?? null)}
+  onValueChange={(value, { item }) => {
+    setCity(value)
+    setRegion(item?.region ?? null)
+  }}
+/>
+```
+
+```vue [Vue]
+<Select
+  v-model="city"
+  :items="cities"
+  @update:model-value="(value, { item }) => (region = item?.region ?? null)"
 />
 ```
 
@@ -2830,9 +2916,15 @@ Give `name`, and the form sends the selected item's `value`. Nothing is sent whi
 
 Leave out `label` inside a `Field`: the field's label names the select, and a click on it moves focus to the trigger.
 
-```tsx
+```tsx [React]
 <Field label="City" description="Where we deliver.">
   <Select name="city" items={cities} />
+</Field>
+```
+
+```vue [Vue]
+<Field label="City" description="Where we deliver.">
+  <Select name="city" :items="cities" />
 </Field>
 ```
 
@@ -4362,8 +4454,12 @@ The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`)
 
 `min` and `max` are ISO dates. `isDateUnavailable` gets each day as an ISO date and returns `true` for one that cannot be chosen, such as a holiday. Such days are marked in the calendar and cannot be picked.
 
-```tsx
+```tsx [React]
 <DatePicker min="2026-01-01" isDateUnavailable={(day) => holidays.includes(day)} />
+```
+
+```vue [Vue]
+<DatePicker min="2026-01-01" :is-date-unavailable="(day) => holidays.includes(day)" />
 ```
 
 ### A range
@@ -5080,8 +5176,12 @@ Text that is not finished yet (`1.`, `-`, `007`) is not rewritten while it means
 
 `formatOptions` takes the options of `Intl.NumberFormat`: a currency, a percent, the digits after the point. `locale` comes from [`ShapeonProvider`](https://shapeon.onlibs.dev/guide/texts), else `en-US`, so the server and the browser write the same. Typed text is read strictly: the signs between thousands count only where they belong, so `1,5` in English is not read as 15, and a text that is no whole number gives no value.
 
-```tsx
+```tsx [React]
 <NumberInput label="Price" formatOptions={{ style: 'currency', currency: 'USD' }} defaultValue={1234.5} />
+```
+
+```vue [Vue]
+<NumberInput label="Price" :format-options="{ style: 'currency', currency: 'USD' }" :default-value="1234.5" />
 ```
 
 ### In Uzbek and Russian
@@ -5382,10 +5482,16 @@ Use `MaskInput` when every value has the same shape and the signs between the ch
 | `\` | writes the next sign as it is |
 | anything else | is written as it is |
 
-```tsx
+```tsx [React]
 <MaskInput mask="+998 (##) ###-##-##" />   // a phone
 <MaskInput mask="#### #### #### ####" />    // a card
 <MaskInput mask="AA-####" />                // two letters, then four digits
+```
+
+```vue [Vue]
+<MaskInput mask="+998 (##) ###-##-##" />   <!-- a phone -->
+<MaskInput mask="#### #### #### ####" />    <!-- a card -->
+<MaskInput mask="AA-####" />                <!-- two letters, then four digits -->
 ```
 
 ### The value
@@ -5807,11 +5913,25 @@ Use `FileUpload` for documents and pictures that a form sends: a passport scan, 
 
 The value is the list of taken files (`File[]`). The change handler gets, as its second argument, `rejected`: the files that were not taken, each with its reasons.
 
-```tsx
+```tsx [React]
 onValueChange={(files, { rejected }) => {
   setFiles(files)
   for (const { file, problems } of rejected) console.log(file.name, problems)
 }}
+```
+
+```vue [Vue]
+<script setup lang="ts">
+import type { FileRejection } from '@shapeon/vue/file-upload'
+
+function report(_files: File[], { rejected }: { rejected: FileRejection[] }) {
+  for (const { file, problems } of rejected) console.log(file.name, problems)
+}
+</script>
+
+<template>
+  <FileUpload v-model="files" @update:model-value="report" />
+</template>
 ```
 
 ### Limits
@@ -6307,9 +6427,15 @@ Use `Dialog` for a task that needs attention before going on: editing a record, 
 
 `trigger` gives the dialog its own button. Leave it out and open the dialog with `open` and `onOpenChange` (`v-model:open` in Vue):
 
-```tsx
+```tsx [React]
 <Dialog open={open} onOpenChange={setOpen} title="Session ended">
   <Button onClick={() => setOpen(false)}>Sign in again</Button>
+</Dialog>
+```
+
+```vue [Vue]
+<Dialog v-model:open="open" title="Session ended">
+  <Button @click="open = false">Sign in again</Button>
 </Dialog>
 ```
 
@@ -6741,7 +6867,7 @@ The simple `Menu` is the button itself: give `as={Button}` and its content, and 
 
 With the parts, a menu can have groups with a label, separators, items that toggle (`MenuCheckboxItem`) and items that pick one value (`MenuRadioGroup` and `MenuRadioItem`). Those keep the menu open after a choice.
 
-```tsx
+```tsx [React]
 <MenuRoot>
   <MenuTrigger as={Button}>View</MenuTrigger>
   <MenuContent>
@@ -6751,6 +6877,23 @@ With the parts, a menu can have groups with a label, separators, items that togg
     </MenuGroup>
     <MenuSeparator />
     <MenuRadioGroup value={size} onValueChange={setSize}>
+      <MenuRadioItem value="small">Small</MenuRadioItem>
+      <MenuRadioItem value="large">Large</MenuRadioItem>
+    </MenuRadioGroup>
+  </MenuContent>
+</MenuRoot>
+```
+
+```vue [Vue]
+<MenuRoot>
+  <MenuTrigger :as="Button">View</MenuTrigger>
+  <MenuContent>
+    <MenuGroup>
+      <MenuGroupLabel>Show</MenuGroupLabel>
+      <MenuCheckboxItem v-model="grid">Grid</MenuCheckboxItem>
+    </MenuGroup>
+    <MenuSeparator />
+    <MenuRadioGroup v-model="size">
       <MenuRadioItem value="small">Small</MenuRadioItem>
       <MenuRadioItem value="large">Large</MenuRadioItem>
     </MenuRadioGroup>
@@ -7116,8 +7259,14 @@ The simple `Tooltip` is the element itself: `as={Button}` makes the button the t
 
 A tooltip is not a name. An icon-only button needs `aria-label` too:
 
-```tsx
+```tsx [React]
 <Tooltip as={Button} aria-label="Delete" content="Delete">
+  <TrashIcon />
+</Tooltip>
+```
+
+```vue [Vue]
+<Tooltip :as="Button" aria-label="Delete" content="Delete">
   <TrashIcon />
 </Tooltip>
 ```
@@ -7564,7 +7713,14 @@ Use `Alert` for a message about the page or the form that stays until the proble
 
 Children go under the description, such as a button that fixes the problem. With the parts, the title can be a heading:
 
-```tsx
+```tsx [React]
+<AlertRoot type="info" role="note">
+  <AlertTitle as="h3">Good to know</AlertTitle>
+  <AlertDescription>Prices include tax.</AlertDescription>
+</AlertRoot>
+```
+
+```vue [Vue]
 <AlertRoot type="info" role="note">
   <AlertTitle as="h3">Good to know</AlertTitle>
   <AlertDescription>Prices include tax.</AlertDescription>
@@ -7926,8 +8082,12 @@ There are as many buttons on every page, so the button under the pointer does no
 
 With `href`, the pages are links and the address decides the page. `{page}` in it becomes the number: `href="?page={page}"`. Your router's link component goes in `linkAs`.
 
-```tsx
+```tsx [React]
 <Pagination pageCount={20} page={page} href="/catalog?page={page}" linkAs={Link} />
+```
+
+```vue [Vue]
+<Pagination :page-count="20" :page="page" href="/catalog?page={page}" :link-as="RouterLink" />
 ```
 
 ### Names
@@ -8723,6 +8883,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 |---|---|
 | Kit | A finished, good-looking style for every component, in a few themes, and the components that are only looks: Card, Tag, Skeleton, EmptyState. With a guide to make a kit of your own. |
 | 0.3 Table | DataTable on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. |
+| Component review | Shapeon is compared with the big libraries: which components apps still miss, and whether the API leaves room for them. |
 
 ## Later
 
@@ -8730,6 +8891,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 |---|---|
 | More frameworks | Adapters on the same core, such as plain JavaScript and Angular. The core already runs without a framework, so a new adapter does not change it. |
 | 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
+| After 1.0 | The components that the review finds missing come in minor versions, 1.1, 1.2 and on: each one adds, and nothing breaks. |
 
 Also planned before 1.0: an MCP server for AI assistants (`@shapeon/mcp`), and checks with VoiceOver and NVDA by hand.
 
