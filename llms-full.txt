@@ -589,6 +589,44 @@ The hook is the same one as at the [third level](https://shapeon.onlibs.dev/guid
 
 Every component that has state takes `api`, in its simple form and in its root: Checkbox, CheckboxGroup, Combobox, DatePicker, DateRangePicker, Dialog, FileUpload, MaskInput, Menu, MultiSelect, NumberInput, Pagination, PinInput, RadioGroup, Select, Switch, Tabs and Tooltip. Toasts are worked from anywhere already, through their store (`toaster.show`), and ConfirmDialog through `open` and `onOpenChange` (`v-model:open`); Avatar has no state to work.
 
+## The same names everywhere
+
+What the components share has one name in all of them, so what you learn on one works on the next.
+
+| What | Names |
+|---|---|
+| A popup open or closed | `open`, `setOpen(open)` |
+| The value | `value`, `setValue(value)`, `clear()` |
+| One value of many | `remove(value)` |
+| A box that is ticked | `checked`, `setChecked(checked)` |
+| The focus | `focus()` |
+| The months of a calendar | `goToPrev()`, `goToNext()`, `canGoPrev`, `canGoNext` |
+| Long lists | `hasMore`, `loading`, `loadMore()` |
+
+A calendar with its buttons wherever the page needs them:
+
+```tsx [React]
+const day = useDatePicker({ name: 'delivery', max: '2027-06-30' })
+
+<DatePicker api={day} label="Delivery" />
+<button type="button" onClick={day.goToPrev} disabled={!day.canGoPrev}>Earlier</button>
+<button type="button" onClick={day.goToNext} disabled={!day.canGoNext}>Later</button>
+<button type="button" onClick={day.clear}>Clear</button>
+```
+
+```vue [Vue]
+<script setup lang="ts">
+const day = useDatePicker({ name: 'delivery', max: '2027-06-30' })
+</script>
+
+<template>
+  <DatePicker :api="day" label="Delivery" />
+  <button type="button" :disabled="!day.canGoPrev" @click="day.goToPrev()">Earlier</button>
+  <button type="button" :disabled="!day.canGoNext" @click="day.goToNext()">Later</button>
+  <button type="button" @click="day.clear()">Clear</button>
+</template>
+```
+
 ## The options go to the hook
 
 With `api`, the hook has the options: `name`, `items`, `value`, the handlers, and in Vue `v-model` and the events too. The component takes only what it draws, such as `label`, its icons or `renderItem`. Where a component needs an option (`items`, `mask`, `pageCount`), the types take it or an `api`, not both. For every component, in development the console names an option given to the component next to its `api`.
@@ -1800,6 +1838,7 @@ The checkbox without components: spread the attributes on your own elements.
 | `checked` (required) | `boolean` | Whether the box is checked. |
 | `indeterminate` (required) | `boolean` | Drawn as partly checked (`data-state="indeterminate"`); `checked` keeps its own value. |
 | `setChecked` (required) | `(checked: boolean) => void` | Checks or unchecks the box, as a click would: the change handler is called. |
+| `focus` (required) | `() => void` | Moves the focus to the hidden input, which is what takes it. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | The `<label>` around everything. |
 | `getControlProps` (required) | `() => HTMLAttributes<HTMLElement>` | The box that is drawn. |
 | `getIndicatorProps` (required) | `() => HTMLAttributes<HTMLElement>` | The mark in the box, hidden while the checkbox is off. |
@@ -1815,6 +1854,7 @@ The checkbox without components: bind the attributes to your own elements with `
 | `checked` (required) | `boolean` | Whether the box is checked. |
 | `indeterminate` (required) | `boolean` | Drawn as partly checked (`data-state="indeterminate"`); `checked` keeps its own value. |
 | `setChecked` (required) | `(checked: boolean) => void` | Checks or unchecks the box, as a click would: the change handler is called. |
+| `focus` (required) | `() => void` | Moves the focus to the hidden input, which is what takes it. |
 | `getRootProps` (required) | `() => HTMLAttributes` | The `<label>` around everything. |
 | `getControlProps` (required) | `() => HTMLAttributes` | The box that is drawn. |
 | `getIndicatorProps` (required) | `() => HTMLAttributes` | The mark in the box, hidden while the checkbox is off. |
@@ -2528,6 +2568,7 @@ The switch without components: spread the attributes on your own elements.
 |---|---|---|
 | `checked` (required) | `boolean` | Whether the switch is on. |
 | `setChecked` (required) | `(checked: boolean) => void` | Turns the switch on or off, as a click would: the change handler is called. |
+| `focus` (required) | `() => void` | Moves the focus to the hidden input, which is what takes it. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | The `<label>` around everything. |
 | `getControlProps` (required) | `() => HTMLAttributes<HTMLElement>` | The track that is drawn. |
 | `getThumbProps` (required) | `() => HTMLAttributes<HTMLElement>` | The part that moves. |
@@ -2542,6 +2583,7 @@ The switch without components: bind the attributes to your own elements with `v-
 |---|---|---|
 | `checked` (required) | `boolean` | Whether the switch is on. |
 | `setChecked` (required) | `(checked: boolean) => void` | Turns the switch on or off, as a click would: the change handler is called. |
+| `focus` (required) | `() => void` | Moves the focus to the hidden input, which is what takes it. |
 | `getRootProps` (required) | `() => HTMLAttributes` | The `<label>` around everything. |
 | `getControlProps` (required) | `() => HTMLAttributes` | The track that is drawn. |
 | `getThumbProps` (required) | `() => HTMLAttributes` | The part that moves. |
@@ -3030,6 +3072,8 @@ The select without components: spread the attributes on your own elements.
 | `value` (required) | `Item["value"] \| null` | The selected value; `null` also while its item is not in `items` yet. |
 | `item` (required) | `Item \| null` | The selected item, with your extra fields. |
 | `setValue` (required) | `(value: Item["value"] \| null) => void` | Selects a value, as a click on its item would: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the choice: the change handler is called with `null`. |
+| `focus` (required) | `() => void` | Moves the focus to the trigger. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
 | `getTriggerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your trigger element. |
@@ -3060,6 +3104,8 @@ The select without components: bind the attributes to your own elements with `v-
 | `value` (required) | `Item["value"] \| null` | The selected value; `null` also while its item is not in `items` yet. |
 | `item` (required) | `Item \| null` | The selected item, with your extra fields. |
 | `setValue` (required) | `(value: Item["value"] \| null) => void` | Selects a value, as a click on its item would: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the choice: the change handler is called with `null`. |
+| `focus` (required) | `() => void` | Moves the focus to the trigger. |
 | `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
 | `getTriggerProps` (required) | `() => HTMLAttributes` | Attributes for your trigger element. |
@@ -3677,6 +3723,7 @@ The combobox without components: spread the attributes on your own elements.
 | `value` (required) | `Item["value"] \| null` | The selected value, `null` for none. |
 | `item` (required) | `Item \| null` | The selected item, with your extra fields. |
 | `setValue` (required) | `(value: Item["value"] \| null) => void` | Selects a value, as a pick in the list would: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the choice and the text: the change handler is called with `null`. |
 | `text` (required) | `string` | The text in the input: what is typed, or the label of the selected item. |
 | `matches` (required) | `readonly Item[]` | The items that match the typed text, to render in the list. All of them before typing. |
 | `empty` (required) | `boolean` | Whether no item matches, and none is loading: the empty part shows. |
@@ -3712,6 +3759,7 @@ The combobox without components: bind the attributes to your own elements with `
 | `value` (required) | `Item["value"] \| null` | The selected value, `null` for none. |
 | `item` (required) | `Item \| null` | The selected item, with your extra fields. |
 | `setValue` (required) | `(value: Item["value"] \| null) => void` | Selects a value, as a pick in the list would: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the choice and the text: the change handler is called with `null`. |
 | `text` (required) | `string` | The text in the input: what is typed, or the label of the selected item. |
 | `matches` (required) | `readonly Item[]` | The items that match the typed text, to render in the list. All of them before typing. |
 | `empty` (required) | `boolean` | Whether no item matches, and none is loading: the empty part shows. |
@@ -4130,7 +4178,10 @@ The multi-select without components: spread the attributes on your own elements.
 | `value` (required) | `Item["value"][]` | The selected values whose items are in `items`, in their order. |
 | `items` (required) | `Item[]` | The selected items, with your extra fields, in the order of `items`. |
 | `setValue` (required) | `(value: readonly Item["value"][]) => void` | Selects these values and no others: the change handler is called. |
-| `removeValue` (required) | `(value: Item["value"]) => void` | Takes one value out of the selection, as a remove button of a tag would; the others stay. |
+| `remove` (required) | `(value: Item["value"]) => void` | Takes one value out of the selection, as a remove button of a tag would; the others stay. |
+| `clear` (required) | `() => void` | Empties the selection: the change handler is called with `[]`. |
+| `focus` (required) | `() => void` | Moves the focus to the trigger. |
+| `removeValue` (required) | `(value: Item["value"]) => void` | Old name of `remove`. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
 | `getTriggerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your trigger element. |
@@ -4161,7 +4212,10 @@ The multi-select without components: bind the attributes to your own elements wi
 | `value` (required) | `Item["value"][]` | The selected values whose items are in `items`, in their order. |
 | `items` (required) | `Item[]` | The selected items, with your extra fields, in the order of `items`. |
 | `setValue` (required) | `(value: readonly Item["value"][]) => void` | Selects these values and no others: the change handler is called. |
-| `removeValue` (required) | `(value: Item["value"]) => void` | Takes one value out of the selection, as a remove button of a tag would; the others stay. |
+| `remove` (required) | `(value: Item["value"]) => void` | Takes one value out of the selection, as a remove button of a tag would; the others stay. |
+| `clear` (required) | `() => void` | Empties the selection: the change handler is called with `[]`. |
+| `focus` (required) | `() => void` | Moves the focus to the trigger. |
+| `removeValue` (required) | `(value: Item["value"]) => void` | Old name of `remove`. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
 | `getTriggerProps` (required) | `() => HTMLAttributes` | Attributes for your trigger element. |
@@ -4543,7 +4597,7 @@ Holds the state of a range. The parts of DatePicker work inside it.
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
-| `api` | `UseDatePickerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `api` | `UseDateRangePickerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -4759,7 +4813,7 @@ A whole date range picker in one element: a label, two inputs, a button and the 
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
-| `api` | `UseDatePickerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `api` | `UseDateRangePickerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `prevTrigger` | `ReactNode` | What the button to the month before shows, such as an icon: `‹` when left out, nothing with `null`. |
 | `nextTrigger` | `ReactNode` | What the button to the month after shows, such as an icon: `›` when left out, nothing with `null`. |
@@ -4778,9 +4832,16 @@ The date picker without components: spread the attributes on your own elements.
 |---|---|---|
 | `open` (required) | `boolean` | Whether the calendar is open. |
 | `setOpen` (required) | `(open: boolean) => void` | Opens or closes the calendar. |
-| `days` (required) | `string[]` | The chosen days as ISO text: one, two for a range, or none. |
-| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Chooses days, as the calendar would: the change handler is called. |
+| `value` (required) | `string \| null` | The value, as the change handler gets it: a day, a whole range, or `null`. |
+| `setValue` (required) | `(value: string \| null) => void` | Chooses a day or a range, as the calendar would: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the value: the change handler is called with `null`. |
 | `focus` (required) | `() => void` | Moves the focus to the (first) input. |
+| `goToPrev` (required) | `() => void` | Shows the month before (or the year, or the decade, in those views). |
+| `goToNext` (required) | `() => void` | Shows the month after (or the year, or the decade). |
+| `canGoPrev` (required) | `boolean` | Whether there is a month (year, decade) before to show, within `min`: as the button has it. |
+| `canGoNext` (required) | `boolean` | Whether there is a month (year, decade) after to show, within `max`: as the button has it. |
+| `days` (required) | `string[]` | Old: the days as ISO text, one, two for a range, or none. Goes in 0.3. |
+| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Old name of `setValue`, with a list of days. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
 | `getControlProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your control element. |
@@ -4800,9 +4861,16 @@ The date picker without components: bind the attributes to your own elements wit
 |---|---|---|
 | `open` (required) | `boolean` | Whether the calendar is open. |
 | `setOpen` (required) | `(open: boolean) => void` | Opens or closes the calendar. |
-| `days` (required) | `string[]` | The chosen days as ISO text: one, two for a range, or none. |
-| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Chooses days, as the calendar would: the change handler is called. |
+| `value` (required) | `string \| null` | The value, as the change handler gets it: a day, a whole range, or `null`. |
+| `setValue` (required) | `(value: string \| null) => void` | Chooses a day or a range, as the calendar would: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the value: the change handler is called with `null`. |
 | `focus` (required) | `() => void` | Moves the focus to the (first) input. |
+| `goToPrev` (required) | `() => void` | Shows the month before (or the year, or the decade, in those views). |
+| `goToNext` (required) | `() => void` | Shows the month after (or the year, or the decade). |
+| `canGoPrev` (required) | `boolean` | Whether there is a month (year, decade) before to show, within `min`: as the button has it. |
+| `canGoNext` (required) | `boolean` | Whether there is a month (year, decade) after to show, within `max`: as the button has it. |
+| `days` (required) | `string[]` | Old: the days as ISO text, one, two for a range, or none. Goes in 0.3. |
+| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Old name of `setValue`, with a list of days. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
 | `getControlProps` (required) | `() => HTMLAttributes` | Attributes for your control element. |
@@ -4824,9 +4892,16 @@ The date range picker without components: spread the attributes on your own elem
 |---|---|---|
 | `open` (required) | `boolean` | Whether the calendar is open. |
 | `setOpen` (required) | `(open: boolean) => void` | Opens or closes the calendar. |
-| `days` (required) | `string[]` | The chosen days as ISO text: one, two for a range, or none. |
-| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Chooses days, as the calendar would: the change handler is called. |
+| `value` (required) | `DateRange \| null` | The value, as the change handler gets it: a day, a whole range, or `null`. |
+| `setValue` (required) | `(value: DateRange \| null) => void` | Chooses a day or a range, as the calendar would: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the value: the change handler is called with `null`. |
 | `focus` (required) | `() => void` | Moves the focus to the (first) input. |
+| `goToPrev` (required) | `() => void` | Shows the month before (or the year, or the decade, in those views). |
+| `goToNext` (required) | `() => void` | Shows the month after (or the year, or the decade). |
+| `canGoPrev` (required) | `boolean` | Whether there is a month (year, decade) before to show, within `min`: as the button has it. |
+| `canGoNext` (required) | `boolean` | Whether there is a month (year, decade) after to show, within `max`: as the button has it. |
+| `days` (required) | `string[]` | Old: the days as ISO text, one, two for a range, or none. Goes in 0.3. |
+| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Old name of `setValue`, with a list of days. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
 | `getControlProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your control element. |
@@ -4846,9 +4921,16 @@ The date range picker without components: bind the attributes with `v-bind`.
 |---|---|---|
 | `open` (required) | `boolean` | Whether the calendar is open. |
 | `setOpen` (required) | `(open: boolean) => void` | Opens or closes the calendar. |
-| `days` (required) | `string[]` | The chosen days as ISO text: one, two for a range, or none. |
-| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Chooses days, as the calendar would: the change handler is called. |
+| `value` (required) | `DateRange \| null` | The value, as the change handler gets it: a day, a whole range, or `null`. |
+| `setValue` (required) | `(value: DateRange \| null) => void` | Chooses a day or a range, as the calendar would: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the value: the change handler is called with `null`. |
 | `focus` (required) | `() => void` | Moves the focus to the (first) input. |
+| `goToPrev` (required) | `() => void` | Shows the month before (or the year, or the decade, in those views). |
+| `goToNext` (required) | `() => void` | Shows the month after (or the year, or the decade). |
+| `canGoPrev` (required) | `boolean` | Whether there is a month (year, decade) before to show, within `min`: as the button has it. |
+| `canGoNext` (required) | `boolean` | Whether there is a month (year, decade) after to show, within `max`: as the button has it. |
+| `days` (required) | `string[]` | Old: the days as ISO text, one, two for a range, or none. Goes in 0.3. |
+| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Old name of `setValue`, with a list of days. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
 | `getControlProps` (required) | `() => HTMLAttributes` | Attributes for your control element. |
@@ -5133,6 +5215,7 @@ The number input without components: spread the attributes on your own elements.
 | `value` (required) | `number \| null` | The number; `null` when the input is empty or holds no number. |
 | `text` (required) | `string` | The text in the input. |
 | `setValue` (required) | `(value: number \| null) => void` | Sets the number, `null` to empty it: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the input: the change handler is called with `null`. |
 | `increment` (required) | `() => void` | Adds a step, unless the input is disabled or read only. |
 | `decrement` (required) | `() => void` | Takes a step away, unless the input is disabled or read only. |
 | `focus` (required) | `() => void` | Moves the focus to the input. |
@@ -5153,6 +5236,7 @@ The number input without components: bind the attributes to your own elements wi
 | `value` (required) | `number \| null` | The number; `null` when the input is empty or holds no number. |
 | `text` (required) | `string` | The text in the input. |
 | `setValue` (required) | `(value: number \| null) => void` | Sets the number, `null` to empty it: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the input: the change handler is called with `null`. |
 | `increment` (required) | `() => void` | Adds a step, unless the input is disabled or read only. |
 | `decrement` (required) | `() => void` | Takes a step away, unless the input is disabled or read only. |
 | `focus` (required) | `() => void` | Moves the focus to the input. |
@@ -5309,6 +5393,9 @@ The mask input without components: spread the attributes on your own inputs.
 | `value` (required) | `string` | The typed characters, without the signs of the mask. |
 | `text` (required) | `string` | The text in the input. |
 | `complete` (required) | `boolean` | Whether every place of the mask is filled. |
+| `setValue` (required) | `(value: string) => void` | Sets the typed characters; the signs of the mask are left out: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the input: the change handler is called with `''`. |
+| `focus` (required) | `() => void` | Moves the focus to the input. |
 | `getInputProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your input element. |
 | `getHiddenInputProps` (required) | `() => HTMLAttributes<HTMLElement>` | Sends the typed characters with a form. Render it next to the input. |
 
@@ -5321,6 +5408,9 @@ The mask input without components: bind the attributes to your own inputs with `
 | `value` (required) | `string` | The typed characters, without the signs of the mask. |
 | `text` (required) | `string` | The text in the input. |
 | `complete` (required) | `boolean` | Whether every place of the mask is filled. |
+| `setValue` (required) | `(value: string) => void` | Sets the typed characters; the signs of the mask are left out: the change handler is called. |
+| `clear` (required) | `() => void` | Empties the input: the change handler is called with `''`. |
+| `focus` (required) | `() => void` | Moves the focus to the input. |
 | `getInputProps` (required) | `() => HTMLAttributes` | Attributes for your input element. |
 | `getHiddenInputProps` (required) | `() => HTMLAttributes` | Sends the typed characters with a form. Render it next to the input. |
 
@@ -5563,7 +5653,8 @@ The pin input without components: spread the attributes on your own elements.
 | `complete` (required) | `boolean` | Whether every box is filled. |
 | `items` (required) | `number[]` | The index of each box, to render one input for each. |
 | `setValue` (required) | `(value: string) => void` | Puts a code into the boxes: the change handler is called. |
-| `clearValue` (required) | `() => void` | Empties every box. |
+| `clear` (required) | `() => void` | Empties every box: the change handler is called with `''`. |
+| `clearValue` (required) | `() => void` | Old name of `clear`. Goes in 0.3. |
 | `focus` (required) | `() => void` | Moves the focus to the first box. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
@@ -5581,7 +5672,8 @@ The pin input without components: bind the attributes to your own elements with 
 | `complete` (required) | `boolean` | Whether every box is filled. |
 | `items` (required) | `number[]` | The index of each box, to render one input for each. |
 | `setValue` (required) | `(value: string) => void` | Puts a code into the boxes: the change handler is called. |
-| `clearValue` (required) | `() => void` | Empties every box. |
+| `clear` (required) | `() => void` | Empties every box: the change handler is called with `''`. |
+| `clearValue` (required) | `() => void` | Old name of `clear`. Goes in 0.3. |
 | `focus` (required) | `() => void` | Moves the focus to the first box. |
 | `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
@@ -6047,7 +6139,8 @@ The file upload without components: spread the attributes on your own elements.
 | `rejected` (required) | `FileRejection[]` | The files that were not taken in the last pick, with the reasons. |
 | `dragging` (required) | `boolean` | Whether files are being dragged over the drop zone. |
 | `full` (required) | `boolean` | Whether no more files can be added. |
-| `open` (required) | `() => void` | Opens the browser's file picker. |
+| `openFilePicker` (required) | `() => void` | Opens the browser's file picker. |
+| `open` (required) | `() => void` | Old name of `openFilePicker`: `open` is whether a popup is open, in the other components. Goes in 0.3. |
 | `remove` (required) | `(file: File) => void` | Takes a file out: the change handler is called. |
 | `setFiles` (required) | `(files: readonly File[]) => void` | Sets the files: the change handler is called. |
 | `clear` (required) | `() => void` | Takes every file out. |
@@ -6078,7 +6171,8 @@ The file upload without components: bind the attributes to your own elements wit
 | `rejected` (required) | `FileRejection[]` | The files that were not taken in the last pick, with the reasons. |
 | `dragging` (required) | `boolean` | Whether files are being dragged over the drop zone. |
 | `full` (required) | `boolean` | Whether no more files can be added. |
-| `open` (required) | `() => void` | Opens the browser's file picker. |
+| `openFilePicker` (required) | `() => void` | Opens the browser's file picker. |
+| `open` (required) | `() => void` | Old name of `openFilePicker`: `open` is whether a popup is open, in the other components. Goes in 0.3. |
 | `remove` (required) | `(file: File) => void` | Takes a file out: the change handler is called. |
 | `setFiles` (required) | `(files: readonly File[]) => void` | Sets the files: the change handler is called. |
 | `clear` (required) | `() => void` | Takes every file out. |
@@ -8601,7 +8695,19 @@ Each release lists what is new, what is fixed and, while in 0.x, how to update c
 
 ## Next
 
+- **The same names everywhere**: `value`, `setValue` and `clear` for a value, `remove` for one of many, `focus`, and `goToPrev`, `goToNext`, `canGoPrev`, `canGoNext` for the calendar. Components that lacked them have them now: `clear` in Select, Combobox, MultiSelect, NumberInput, DatePicker and MaskInput; `focus` in Select, MultiSelect, MaskInput, Checkbox and Switch; `setValue` in MaskInput; `value` and `setValue` in DatePicker.
 - **Control from outside**: every component with state takes `api`, the return of its hook. The component works on that state, and the page reads it and calls its actions from any button: `setOpen`, `setValue`, `focus` and the rest. See [Control from outside](https://shapeon.onlibs.dev/guide/outside).
+
+### How to update
+
+Old names still work, and say once in development what they are now. They go in 0.3.
+
+| Component | Before | Now |
+|---|---|---|
+| DatePicker, DateRangePicker | `days`, `setDays(['2026-12-18'])` | `value`, `setValue('2026-12-18')`; a range: `setValue({ start, end })` |
+| PinInput | `clearValue()` | `clear()` |
+| FileUpload | `open()` | `openFilePicker()`: `open` is whether a popup is open, in the others |
+| MultiSelect | `removeValue(value)` | `remove(value)` |
 
 ## 0.2.0
 
