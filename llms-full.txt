@@ -1358,6 +1358,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Breadcrumbs](https://shapeon.onlibs.dev/components/breadcrumbs) | `breadcrumbs` | Where the page is in the site. |
 | [Avatar](https://shapeon.onlibs.dev/components/avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](https://shapeon.onlibs.dev/components/progress) | `progress` | How much of a task is done. |
+| [DataTable](https://shapeon.onlibs.dev/components/data-table) | `data-table` | Rows ordered, searched, filtered and on pages. |
 
 ## Looks
 
@@ -9096,6 +9097,506 @@ The progress bar without components: bind the attributes to your own elements wi
 
 ---
 
+Source: https://shapeon.onlibs.dev/components/data-table
+
+# DataTable
+
+A table of rows: ordered by a column, found by a search, filtered, on pages.
+
+React:
+
+```tsx
+import { DataTable, type DataTableColumn } from '@shapeon/react/data-table'
+import { type Order, orders } from './data'
+
+const columns: DataTableColumn<Order>[] = [
+  { key: 'customer', label: 'Customer', sortable: true },
+  { key: 'city', label: 'City', sortable: true },
+  {
+    key: 'total',
+    label: 'Total',
+    sortable: true,
+    align: 'end',
+    cell: (order) => `${order.total} USD`,
+  },
+]
+
+export function Orders() {
+  return (
+    <DataTable
+      rows={orders}
+      columns={columns}
+      label="Orders"
+      searchable
+      defaultQuery={{ pageSize: 5 }}
+    />
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { DataTable, type DataTableColumn } from '@shapeon/vue/data-table'
+import { type Order, orders } from './data'
+
+const columns: DataTableColumn<Order>[] = [
+  { key: 'customer', label: 'Customer', sortable: true },
+  { key: 'city', label: 'City', sortable: true },
+  { key: 'total', label: 'Total', sortable: true, align: 'end' },
+]
+// A value here, not only in the template: the linter would make the import a type.
+const rows = orders
+</script>
+
+<template>
+  <DataTable :rows="rows" :columns="columns" label="Orders" searchable :default-query="{ pageSize: 5 }">
+    <template #cell-total="{ value }">{{ value }} USD</template>
+  </DataTable>
+</template>
+```
+
+**In 0.3:**
+DataTable grows in steps: this is the table in the browser. Selection, a server that works out the rows and virtual scrolling for very long lists come next; see the [roadmap](https://shapeon.onlibs.dev/roadmap).
+
+## When to use
+
+Use `DataTable` for rows of the same kind that people compare, order and look through: orders, customers, payments. For a short list of choices, use a [Select](https://shapeon.onlibs.dev/components/select); for a few facts about one thing, a [Card](https://shapeon.onlibs.dev/components/card).
+
+## Examples
+
+### Columns
+
+`columns` says what the table shows. Each column has a `key`, the field of a row (or `value`, a function that reads it), and a `label` for its header. `sortable` lets a click on the header order the rows: up, down, then as they came. `align: 'end'` sets numbers to the right. A cell shows its value as text: `cell` in React, a `cell-<key>` slot in Vue, draws it your way.
+
+Keep `columns` the same array between renders, outside the component or in `useMemo`: a new array works the rows out again.
+
+### Search
+
+`searchable` shows a search field. Each word is found in any column, in any order, with no care for case or for the way an Uzbek apostrophe is written (`oʻ`, `o‘`, `o'`). `searchable: false` on a column leaves it out of the search.
+
+### Filters
+
+The fields of the filters are yours: a [Select](https://shapeon.onlibs.dev/components/select), a [DatePicker](https://shapeon.onlibs.dev/components/date-picker), anything. DataTable keeps their values in its query, and a row stays when its value is the same, one of a list, or within `{ from, to }`. A column's own `filter` decides for itself.
+
+React:
+
+```tsx
+import { DataTable, type DataTableColumn, useDataTable } from '@shapeon/react/data-table'
+import { Select } from '@shapeon/react/select'
+import { type Order, orders } from './data'
+
+const columns: DataTableColumn<Order>[] = [
+  { key: 'customer', label: 'Customer' },
+  { key: 'city', label: 'City' },
+  { key: 'total', label: 'Total', align: 'end' },
+]
+const cities = [...new Set(orders.map((order) => order.city))].map((city) => ({
+  value: city,
+  label: city,
+}))
+
+export function OrdersByCity() {
+  const table = useDataTable({ rows: orders, columns, label: 'Orders by city' })
+  return (
+    <div className="stack">
+      <Select
+        label="City"
+        placeholder="Every city"
+        items={cities}
+        value={(table.query.filters.city as string | undefined) ?? null}
+        onValueChange={(city) => table.setFilter('city', city)}
+      />
+      <DataTable api={table} />
+    </div>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { DataTable, type DataTableColumn, useDataTable } from '@shapeon/vue/data-table'
+import { Select } from '@shapeon/vue/select'
+import { computed } from 'vue'
+import { type Order, orders } from './data'
+
+const columns: DataTableColumn<Order>[] = [
+  { key: 'customer', label: 'Customer' },
+  { key: 'city', label: 'City' },
+  { key: 'total', label: 'Total', align: 'end' },
+]
+const cities = [...new Set(orders.map((order) => order.city))].map((city) => ({
+  value: city,
+  label: city,
+}))
+const table = useDataTable({ rows: orders, columns, label: 'Orders by city' })
+const city = computed({
+  get: () => (table.value.query.filters.city as string | undefined) ?? null,
+  set: (value) => table.value.setFilter('city', value),
+})
+</script>
+
+<template>
+  <div class="stack">
+    <Select v-model="city" label="City" placeholder="Every city" :items="cities" />
+    <DataTable :api="table" />
+  </div>
+</template>
+```
+
+### The query
+
+All that the table shows is one query: `{ sort, search, filters, page, pageSize }`. Give `defaultQuery` to start from it, or `query` with `onQueryChange` (`v-model:query` in Vue) to keep it in your state. A change of the order, the search or a filter goes back to the first page.
+
+### The query in the address
+
+`queryToSearchParams` and `queryFromSearchParams` from `@shapeon/core` write the query in the address of the page and read it back, so that a link opens the same rows: `?sort=-total&q=tashkent&page=2`. What equals the defaults is left out. Your router keeps the address.
+
+```ts
+import { queryFromSearchParams, queryToSearchParams } from '@shapeon/core'
+
+const query = queryFromSearchParams(location.search, { pageSize: 20 })
+history.replaceState(null, '', `?${queryToSearchParams(query, { pageSize: 20 })}`)
+```
+
+### With the parts
+
+`DataTableRoot` holds the state; `DataTableSearch`, `DataTableTable`, `DataTableHead`, `DataTableHeaderCell`, `DataTableBody`, `DataTableRow`, `DataTableCell`, `DataTableEmpty` and `DataTablePagination` draw it, each with its default content when it has none of its own. `useDataTable` gives the state and the attributes for markup of your own.
+
+## Accessibility
+
+The table is a `<table>` with its head and its cells, named by `label`. A header that orders has a button and `aria-sort` on its cell. After a search or a filter, screen readers hear how many rows there are now. When no row is left, one cell across the columns says so: "No rows yet", or "Nothing found" after a search; both come from the [texts](https://shapeon.onlibs.dev/guide/texts). The pages are a [Pagination](https://shapeon.onlibs.dev/components/pagination) named after the table, so that two tables on a page are told apart.
+
+| Key | Does |
+|---|---|
+| Tab | Moves to the search, the buttons of the headers, then the pages. |
+| Enter, Space | On a header: orders by its column. |
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `data-table-root` | `<div>` | |
+| `input data-table-search` | `<input>` | |
+| `data-table-table` | `<table>` | |
+| `data-table-head` | `<thead>` | |
+| `data-table-header-cell` | `<th>` | `aria-sort`, `data-sortable`, `data-align` |
+| `data-table-sort-trigger` | `<button>` | `data-direction`: `asc`, `desc`, `none` |
+| `data-table-sort-indicator` | `<span>` | `data-direction` |
+| `data-table-body` | `<tbody>` | |
+| `data-table-row` | `<tr>` | |
+| `data-table-cell` | `<td>` | `data-align` |
+| `data-table-empty`, `data-table-empty-cell` | `<tr>`, `<td>` | |
+
+## API
+
+### DataTable
+
+React:
+
+A whole data table in one element: the search when `searchable`, the table, its pages.
+
+| Prop | Type | Description |
+|---|---|---|
+| `columns` (required) | `readonly DataTableColumn<Row>[]` | The columns. Keep the array the same between renders (outside the component, or in `useMemo`): a new one works the rows out again. |
+| `onQueryChange` | `(query: DataTableQuery) => void` | Called with the new query: a sort, a search, a filter, a page. |
+| `label` | `string` | The name of the table for screen readers, when no heading names it. |
+| `rows` (required) | `readonly Row[]` | All rows, in the order they came. Give a new array when they change, or change them in place in Vue. |
+| `rowKey` | `string \| ((row: Row) => string \| number)` | What tells the rows apart: the key of a field, or a function. Default: `id`, else the place. |
+| `query` | `Partial<DataTableQuery>` | The query, to control it: set it with the change handler. |
+| `defaultQuery` | `Partial<DataTableQuery>` | The query at first, when `query` is not set: a sort, a page size, filters. |
+| `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
+| `searchLabel` | `string` | The name of the search field. Default: the provider's texts, else `Search`. |
+| `api` | `UseDataTableReturn<Row>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `searchable` | `boolean` | Shows a search field over the table. |
+
+Vue:
+
+A whole data table in one element: the search when `searchable`, the table, its pages. A cell of a column is drawn by the `cell-<key>` slot, its header by `header-<key>`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `rows` (required) | `readonly Row[]` | All rows, in the order they came. Give a new array when they change, or change them in place in Vue. |
+| `columns` (required) | `readonly CoreColumn<Row>[] & readonly DataTableColumn<Row>[]` | The columns: how to read, order, find and filter each value. |
+| `rowKey` | `string \| ((row: Row) => string \| number)` | What tells the rows apart: the key of a field, or a function. Default: `id`, else the place. |
+| `query` | `Partial<DataTableQuery>` | The query, to control it: set it with the change handler. |
+| `defaultQuery` | `Partial<DataTableQuery>` | The query at first, when `query` is not set: a sort, a page size, filters. |
+| `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
+| `label` | `string` | The name of the table for screen readers, when no heading names it. |
+| `searchLabel` | `string` | The name of the search field. Default: the provider's texts, else `Search`. |
+| `api` | `UseDataTableReturn<Row> \| (DataTableApi<Row, HTMLAttributes> & { columns: readonly DataTableColumn<Row>[]; })` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `onUpdate:query` | `(query: DataTableQuery) => void` | For `v-model:query`. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+| `searchable` | `boolean` | Shows a search field over the table. |
+
+### DataTableRoot
+
+React:
+
+Holds the state. Renders a `<div>` around the table and what goes with it; without children, the table and its pages.
+
+| Prop | Type | Description |
+|---|---|---|
+| `columns` (required) | `readonly DataTableColumn<Row>[]` | The columns. Keep the array the same between renders (outside the component, or in `useMemo`): a new one works the rows out again. |
+| `onQueryChange` | `(query: DataTableQuery) => void` | Called with the new query: a sort, a search, a filter, a page. |
+| `label` | `string` | The name of the table for screen readers, when no heading names it. |
+| `rows` (required) | `readonly Row[]` | All rows, in the order they came. Give a new array when they change, or change them in place in Vue. |
+| `rowKey` | `string \| ((row: Row) => string \| number)` | What tells the rows apart: the key of a field, or a function. Default: `id`, else the place. |
+| `query` | `Partial<DataTableQuery>` | The query, to control it: set it with the change handler. |
+| `defaultQuery` | `Partial<DataTableQuery>` | The query at first, when `query` is not set: a sort, a page size, filters. |
+| `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
+| `searchLabel` | `string` | The name of the search field. Default: the provider's texts, else `Search`. |
+| `api` | `UseDataTableReturn<Row>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+
+Vue:
+
+Holds the state. Renders a `<div>` around the table and what goes with it; without a slot, the table and its pages.
+
+| Prop | Type | Description |
+|---|---|---|
+| `rows` (required) | `readonly Row[]` | All rows, in the order they came. Give a new array when they change, or change them in place in Vue. |
+| `columns` (required) | `readonly CoreColumn<Row>[] & readonly DataTableColumn<Row>[]` | The columns: how to read, order, find and filter each value. |
+| `rowKey` | `string \| ((row: Row) => string \| number)` | What tells the rows apart: the key of a field, or a function. Default: `id`, else the place. |
+| `query` | `Partial<DataTableQuery>` | The query, to control it: set it with the change handler. |
+| `defaultQuery` | `Partial<DataTableQuery>` | The query at first, when `query` is not set: a sort, a page size, filters. |
+| `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
+| `label` | `string` | The name of the table for screen readers, when no heading names it. |
+| `searchLabel` | `string` | The name of the search field. Default: the provider's texts, else `Search`. |
+| `api` | `UseDataTableReturn<Row> \| (DataTableApi<Row, HTMLAttributes> & { columns: readonly DataTableColumn<Row>[]; })` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `onUpdate:query` | `(query: DataTableQuery) => void` | For `v-model:query`. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### DataTableSearch
+
+React:
+
+The search field. Each word is found in any column that is searched.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DataTableTable
+
+React:
+
+The `<table>`. Without children, its head and its body.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DataTableHead
+
+React:
+
+The `<thead>` with its row. Without children, a header cell for each column.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DataTableHeaderCell
+
+React:
+
+The header of a column, `aria-sort` on it. A column that can be ordered gets a button: a click orders by it, up, down, then as the rows came. Children take the place of the label.
+
+| Prop | Type | Description |
+|---|---|---|
+| `column` (required) | `DataTableColumn<never>` | The column of this header. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DataTableBody
+
+React:
+
+The `<tbody>`. Without children, the rows of the page, or the empty row when there are none.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DataTableRow
+
+React:
+
+One row. Without children, a cell for each column.
+
+| Prop | Type | Description |
+|---|---|---|
+| `row` (required) | `unknown` | The row of data. |
+| `index` | `number` | Its place in all the rows that match, from 0. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DataTableCell
+
+React:
+
+One cell. Without children, the column's `cell`, else its value as text.
+
+| Prop | Type | Description |
+|---|---|---|
+| `column` (required) | `DataTableColumn<never>` | The column of this cell. |
+| `row` (required) | `unknown` | The row of this cell. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DataTableEmpty
+
+React:
+
+The row in the place of the rows when there are none: one cell across the columns. Without children, the texts: "No rows yet", or "Nothing found" after a search or a filter.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DataTablePagination
+
+React:
+
+The pages of the table: a `Pagination` on its state. Nothing while all rows fit on one page.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` | `"nav"` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+| `label` | `string` | The name of the whole for screen readers. Default: the provider's texts, else `Pagination`. |
+| `linkAs` | `ElementType` | With `href`: the link of your router, which takes `href`. Default `a`. |
+| `href` | `string \| ((page: number) => string)` | Makes links instead of buttons, which search engines follow: `href="?page={page}"`, or a function. The address then decides the page: give it back as `page`. |
+| `disabled` | `boolean` | Nothing can be pressed, for example while a page loads. The focus stays. |
+| `defaultPage` | `number` | The page at first, when `page` is not set. Default 1. |
+| `siblings` | `number` | How many pages are shown on each side of the current one. Default 1. |
+| `boundaries` | `number` | How many pages are always shown at the start and at the end. Default 1. |
+| `previousLabel` | `string` | Default: the provider's texts, else `Previous page`. |
+| `nextLabel` | `string` | Default: the provider's texts, else `Next page`. |
+| `pageLabel` | `string` | The name of one page. Default: the provider's texts, else `Page {page}`. |
+| `previous` | `ReactNode` | What the button to the page before shows, such as an icon: `‹` when left out. |
+| `next` | `ReactNode` | What the button to the page after shows: `›` when left out. |
+| `ellipsis` | `ReactNode` | What stands for the pages left out: `…` when left out. |
+
+Vue:
+
+Not in Vue.
+
+### useDataTable
+
+React:
+
+The data table without components: spread the attributes on your own elements.
+
+| Returns | Type | Description |
+|---|---|---|
+| `query` (required) | `DataTableQuery` | The query now. |
+| `matched` (required) | `readonly Row[]` | The rows that match on every page, in order. |
+| `setQuery` (required) | `(query: DataTableQuery) => void` | Sets the whole query: the change handler is called. |
+| `toggleSort` (required) | `(key: string) => void` | Orders by a column: up, down, then as the rows came. |
+| `setSort` (required) | `(sort: DataTableSort \| null) => void` | Sets the order, or `null` for the order the rows came in. |
+| `setSearch` (required) | `(search: string) => void` | Sets the text to find. |
+| `setFilter` (required) | `(key: string, value: unknown) => void` | Sets one filter; an empty value takes it off. |
+| `setPage` (required) | `(page: number) => void` | Goes to a page. |
+| `setPageSize` (required) | `(pageSize: number) => void` | Sets the number of rows on a page. |
+| `keyOf` (required) | `(row: Row, index: number) => string` | The key of a row, from `rowKey`. |
+| `keys` (required) | `string[]` | The keys of the rows of the page, in order, each one once: a repeated key gets its place. |
+| `statusText` (required) | `string` | What screen readers hear after the search or a filter changes; render it in the root. |
+| `emptyText` (required) | `string` | What the table shows when no row is there or none matches; empty while there are rows. |
+| `pagesLabel` (required) | `string` | The name of the table's pages for screen readers: each landmark has a name of its own. |
+| `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
+| `getSearchProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your search element. |
+| `getStatusProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your status element. |
+| `getTableProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your table element. |
+| `getHeadProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your head element. |
+| `getHeaderRowProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your header-row element. |
+| `getHeaderCellProps` (required) | `(column: CoreColumn<Row>) => HTMLAttributes<HTMLElement>` | Attributes for your header-cell element. |
+| `getSortTriggerProps` (required) | `(column: CoreColumn<Row>) => HTMLAttributes<HTMLElement>` | Attributes for your sort-trigger element. |
+| `getSortIndicatorProps` (required) | `(column: CoreColumn<Row>) => HTMLAttributes<HTMLElement>` | Attributes for your sort-indicator element. |
+| `getBodyProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your body element. |
+| `getRowProps` (required) | `(row: Row, index: number) => HTMLAttributes<HTMLElement>` | Attributes for your row element. |
+| `getCellProps` (required) | `(column: CoreColumn<Row>, row: Row) => HTMLAttributes<HTMLElement>` | Attributes for your cell element. |
+| `getEmptyProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your empty element. |
+| `getEmptyCellProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your empty-cell element. |
+| `rows` (required) | `Row[]` | The rows of the page. |
+| `total` (required) | `number` | How many rows match, on every page. |
+| `pageCount` (required) | `number` | How many pages there are: 1 at least. |
+| `page` (required) | `number` | The page shown, within 1 and `pageCount`. |
+| `columns` (required) | `readonly DataTableColumn<Row>[]` | The columns, as given. |
+
+Vue:
+
+The data table without components: bind the attributes to your own elements with `v-bind`. Rows may change in place: the rows that match are worked out again, and only then. For many thousands of rows, keep them in a `shallowRef`, so that Vue does not watch each one, and give it a new array when they change (`rows.value = [...rows.value, order]`); after a change in place, call `triggerRef(rows)`.
+
+| Returns | Type | Description |
+|---|---|---|
+| `query` (required) | `DataTableQuery` | The query now. |
+| `matched` (required) | `readonly Row[]` | The rows that match on every page, in order. |
+| `setQuery` (required) | `(query: DataTableQuery) => void` | Sets the whole query: the change handler is called. |
+| `toggleSort` (required) | `(key: string) => void` | Orders by a column: up, down, then as the rows came. |
+| `setSort` (required) | `(sort: DataTableSort \| null) => void` | Sets the order, or `null` for the order the rows came in. |
+| `setSearch` (required) | `(search: string) => void` | Sets the text to find. |
+| `setFilter` (required) | `(key: string, value: unknown) => void` | Sets one filter; an empty value takes it off. |
+| `setPage` (required) | `(page: number) => void` | Goes to a page. |
+| `setPageSize` (required) | `(pageSize: number) => void` | Sets the number of rows on a page. |
+| `keyOf` (required) | `(row: Row, index: number) => string` | The key of a row, from `rowKey`. |
+| `keys` (required) | `string[]` | The keys of the rows of the page, in order, each one once: a repeated key gets its place. |
+| `statusText` (required) | `string` | What screen readers hear after the search or a filter changes; render it in the root. |
+| `emptyText` (required) | `string` | What the table shows when no row is there or none matches; empty while there are rows. |
+| `pagesLabel` (required) | `string` | The name of the table's pages for screen readers: each landmark has a name of its own. |
+| `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
+| `getSearchProps` (required) | `() => HTMLAttributes` | Attributes for your search element. |
+| `getStatusProps` (required) | `() => HTMLAttributes` | Attributes for your status element. |
+| `getTableProps` (required) | `() => HTMLAttributes` | Attributes for your table element. |
+| `getHeadProps` (required) | `() => HTMLAttributes` | Attributes for your head element. |
+| `getHeaderRowProps` (required) | `() => HTMLAttributes` | Attributes for your header-row element. |
+| `getHeaderCellProps` (required) | `(column: CoreColumn<Row>) => HTMLAttributes` | Attributes for your header-cell element. |
+| `getSortTriggerProps` (required) | `(column: CoreColumn<Row>) => HTMLAttributes` | Attributes for your sort-trigger element. |
+| `getSortIndicatorProps` (required) | `(column: CoreColumn<Row>) => HTMLAttributes` | Attributes for your sort-indicator element. |
+| `getBodyProps` (required) | `() => HTMLAttributes` | Attributes for your body element. |
+| `getRowProps` (required) | `(row: Row, index: number) => HTMLAttributes` | Attributes for your row element. |
+| `getCellProps` (required) | `(column: CoreColumn<Row>, row: Row) => HTMLAttributes` | Attributes for your cell element. |
+| `getEmptyProps` (required) | `() => HTMLAttributes` | Attributes for your empty element. |
+| `getEmptyCellProps` (required) | `() => HTMLAttributes` | Attributes for your empty-cell element. |
+| `rows` (required) | `Row[]` | The rows of the page. |
+| `total` (required) | `number` | How many rows match, on every page. |
+| `pageCount` (required) | `number` | How many pages there are: 1 at least. |
+| `page` (required) | `number` | The page shown, within 1 and `pageCount`. |
+| `columns` (required) | `readonly DataTableColumn<Row>[]` | The columns, as given. |
+
+---
+
 Source: https://shapeon.onlibs.dev/components/card
 
 # Card
@@ -9645,6 +10146,10 @@ Source: https://shapeon.onlibs.dev/releases
 # Releases
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
+
+## Next
+
+- **DataTable**, the first step of 0.3: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Selection, a server and virtual scrolling come next.
 
 ## 0.2.2
 
