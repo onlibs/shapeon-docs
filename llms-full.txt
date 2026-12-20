@@ -9333,6 +9333,115 @@ const query = queryFromSearchParams(location.search, { pageSize: 20 })
 history.replaceState(null, '', `?${queryToSearchParams(query, { pageSize: 20 })}`)
 ```
 
+### With a server
+
+When the rows are many, a server orders, finds, filters and pages them. Give `server` with how many rows match, `{ total }`, and the rows of the page: the table shows them as they came, and its query (`query` with `onQueryChange`, `v-model:query` in Vue) says which page to ask for. `loading` tells screen readers the table is busy, holds the pages, and says "Loading…" while the table has no rows yet. Before the first answer the count is not known, so a page from the address is asked for as it is; once `loading` is `false` and the server has given its count, a page past the last goes to the last. The core's `dataTableRows` runs in Node too, so a server in JavaScript can answer with the same rules as the browser.
+
+React:
+
+```tsx
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@shapeon/react/data-table'
+import { useEffect, useState } from 'react'
+import { type Order, ordersFrom } from './data'
+
+const columns: DataTableColumn<Order>[] = [
+  { key: 'customer', label: 'Customer', sortable: true },
+  { key: 'city', label: 'City', sortable: true },
+  { key: 'total', label: 'Total', sortable: true, align: 'end' },
+]
+
+export function OrdersOnAServer() {
+  const [query, setQuery] = useState<Partial<DataTableQuery>>({ pageSize: 5 })
+  const [page, setPage] = useState<{ rows: Order[]; total: number }>({ rows: [], total: 0 })
+  const [loading, setLoading] = useState(true)
+  // Each new query asks again; the answer to the one before is not waited for.
+  useEffect(() => {
+    const asking = new AbortController()
+    setLoading(true)
+    ordersFrom(query, asking.signal).then(
+      (next) => {
+        setPage(next)
+        setLoading(false)
+      },
+      () => {},
+    )
+    return () => asking.abort()
+  }, [query])
+  return (
+    <DataTable
+      rows={page.rows}
+      columns={columns}
+      label="Orders on a server"
+      searchable
+      server={{ total: page.total }}
+      loading={loading}
+      query={query}
+      onQueryChange={setQuery}
+    />
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@shapeon/vue/data-table'
+import { ref, shallowRef, watch } from 'vue'
+import { type Order, ordersFrom } from './data'
+
+const columns: DataTableColumn<Order>[] = [
+  { key: 'customer', label: 'Customer', sortable: true },
+  { key: 'city', label: 'City', sortable: true },
+  { key: 'total', label: 'Total', sortable: true, align: 'end' },
+]
+const query = ref<Partial<DataTableQuery>>({ pageSize: 5 })
+const page = shallowRef<{ rows: Order[]; total: number }>({ rows: [], total: 0 })
+const loading = ref(true)
+// Each new query asks again; the answer to the one before is not waited for.
+watch(
+  query,
+  (now, _, onCleanup) => {
+    const asking = new AbortController()
+    onCleanup(() => asking.abort())
+    loading.value = true
+    ordersFrom(now, asking.signal).then(
+      (next) => {
+        page.value = next
+        loading.value = false
+      },
+      () => {},
+    )
+  },
+  { immediate: true },
+)
+</script>
+
+<template>
+  <DataTable
+    v-model:query="query"
+    :rows="page.rows"
+    :columns="columns"
+    label="Orders on a server"
+    searchable
+    :server="{ total: page.total }"
+    :loading="loading"
+  />
+</template>
+```
+
+`onQueryChange` also gives a `signal` that ends when the query changes again: pass it to `fetch` when you ask from the handler. While a search is typed, wait a moment with the same signal before you ask, so that only the last text reaches the server.
+
+A server that pages with a cursor instead of numbers gives `{ nextCursor }`, `null` on the last page. The query then carries the `cursor` of the page to ask for. The table keeps the cursors of the pages it has seen, to go back, until the order, the search, a filter or the page size changes; from an address with no pages seen before it, it goes back to the first. With no cursor, the page is the first. There is no count to say, so screen readers hear only that nothing was found.
+
+```ts
+const answer = await fetch(`/api/orders?after=${query.cursor ?? ''}`, { signal })
+const { rows, next } = await answer.json()
+// The table gets `rows`, and `server: { nextCursor: next }`.
+```
+
+With a server, the selection keeps the keys of rows on other pages: give each row a key of its own (`rowKey`, by default `id`). A row without one cannot be selected, as its place on one page is another row's on the next.
+
 ### With the parts
 
 `DataTableRoot` holds the state; `DataTableSearch`, `DataTableTable`, `DataTableHead`, `DataTableSelectAll`, `DataTableHeaderCell`, `DataTableBody`, `DataTableRow`, `DataTableRowSelect`, `DataTableCell`, `DataTableEmpty` and `DataTablePagination` draw it, each with its default content when it has none of its own. `useDataTable` gives the state and the attributes for markup of your own.
@@ -9351,9 +9460,9 @@ The table is a `<table>` with its head and its cells, named by `label`. A header
 
 | Part | Element | States |
 |---|---|---|
-| `data-table-root` | `<div>` | |
+| `data-table-root` | `<div>` | `data-loading` |
 | `input data-table-search` | `<input>` | |
-| `data-table-table` | `<table>` | |
+| `data-table-table` | `<table>` | `aria-busy` |
 | `data-table-head` | `<thead>` | |
 | `data-table-header-cell` | `<th>` | `aria-sort`, `data-sortable`, `data-align` |
 | `data-table-sort-trigger` | `<button>` | `data-direction`: `asc`, `desc`, `none` |
@@ -9376,15 +9485,17 @@ A whole data table in one element: the search when `searchable`, the table, its 
 | Prop | Type | Description |
 |---|---|---|
 | `columns` (required) | `readonly DataTableColumn<Row>[]` | The columns. Keep the array the same between renders (outside the component, or in `useMemo`): a new one works the rows out again. |
-| `onQueryChange` | `(query: DataTableQuery) => void` | Called with the new query: a sort, a search, a filter, a page. |
+| `onQueryChange` | `(query: DataTableQuery, context: { signal: AbortSignal; }) => void` | Called with the new query: a sort, a search, a filter, a page. `signal` ends when the table asks for another query, and when it goes away: for the rows a server may still be sending. |
 | `onSelectedChange` | `(keys: string[]) => void` | Called with the keys of the selected rows. |
 | `label` | `string` | The name of the table for screen readers, when no heading names it. |
+| `loading` | `boolean` | Rows are on their way: the table says it is busy, and its pages wait. |
 | `name` | `string` | Sends the keys of the selected rows with a form, one field each under this name. |
 | `rows` (required) | `readonly Row[]` | All rows, in the order they came. Give a new array when they change, or change them in place in Vue. |
 | `rowKey` | `string \| ((row: Row) => string \| number)` | What tells the rows apart: the key of a field, or a function. Default: `id`, else the place of the row in `rows`. The selection keeps these keys: give one that stays when rows change. |
 | `selectable` | `boolean` | Shows a box to select each row, and one in the header for the rows of the page. |
 | `selected` | `readonly (string \| number)[]` | The keys of the selected rows, to control them: set them with the change handler. |
 | `defaultSelected` | `readonly (string \| number)[]` | The keys of the rows selected at first, when `selected` is not set. |
+| `server` | `DataTableServer` | The rows come from a server, already ordered, found, filtered and paged for the query, and are shown as they came. `total`: how many rows match, for numbered pages. `nextCursor`: for a server that pages with a cursor, that of the next page, or `null` on the last. |
 | `query` | `Partial<DataTableQuery>` | The query, to control it: set it with the change handler. |
 | `defaultQuery` | `Partial<DataTableQuery>` | The query at first, when `query` is not set: a sort, a page size, filters. |
 | `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
@@ -9405,6 +9516,8 @@ A whole data table in one element: the search when `searchable`, the table, its 
 | `selected` | `readonly (string \| number)[]` | The keys of the selected rows, to control them: set them with the change handler. |
 | `defaultSelected` | `readonly (string \| number)[]` | The keys of the rows selected at first, when `selected` is not set. |
 | `name` | `string` | Sends the keys of the selected rows with a form, one field each under this name. |
+| `server` | `DataTableServer` | The rows come from a server, already ordered, found, filtered and paged for the query, and are shown as they came. `total`: how many rows match, for numbered pages. `nextCursor`: for a server that pages with a cursor, that of the next page, or `null` on the last. |
+| `loading` | `boolean` | Rows are on their way: the table says it is busy, and its pages wait. |
 | `query` | `Partial<DataTableQuery>` | The query, to control it: set it with the change handler. |
 | `defaultQuery` | `Partial<DataTableQuery>` | The query at first, when `query` is not set: a sort, a page size, filters. |
 | `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
@@ -9424,15 +9537,17 @@ Holds the state. Renders a `<div>` around the table and what goes with it; witho
 | Prop | Type | Description |
 |---|---|---|
 | `columns` (required) | `readonly DataTableColumn<Row>[]` | The columns. Keep the array the same between renders (outside the component, or in `useMemo`): a new one works the rows out again. |
-| `onQueryChange` | `(query: DataTableQuery) => void` | Called with the new query: a sort, a search, a filter, a page. |
+| `onQueryChange` | `(query: DataTableQuery, context: { signal: AbortSignal; }) => void` | Called with the new query: a sort, a search, a filter, a page. `signal` ends when the table asks for another query, and when it goes away: for the rows a server may still be sending. |
 | `onSelectedChange` | `(keys: string[]) => void` | Called with the keys of the selected rows. |
 | `label` | `string` | The name of the table for screen readers, when no heading names it. |
+| `loading` | `boolean` | Rows are on their way: the table says it is busy, and its pages wait. |
 | `name` | `string` | Sends the keys of the selected rows with a form, one field each under this name. |
 | `rows` (required) | `readonly Row[]` | All rows, in the order they came. Give a new array when they change, or change them in place in Vue. |
 | `rowKey` | `string \| ((row: Row) => string \| number)` | What tells the rows apart: the key of a field, or a function. Default: `id`, else the place of the row in `rows`. The selection keeps these keys: give one that stays when rows change. |
 | `selectable` | `boolean` | Shows a box to select each row, and one in the header for the rows of the page. |
 | `selected` | `readonly (string \| number)[]` | The keys of the selected rows, to control them: set them with the change handler. |
 | `defaultSelected` | `readonly (string \| number)[]` | The keys of the rows selected at first, when `selected` is not set. |
+| `server` | `DataTableServer` | The rows come from a server, already ordered, found, filtered and paged for the query, and are shown as they came. `total`: how many rows match, for numbered pages. `nextCursor`: for a server that pages with a cursor, that of the next page, or `null` on the last. |
 | `query` | `Partial<DataTableQuery>` | The query, to control it: set it with the change handler. |
 | `defaultQuery` | `Partial<DataTableQuery>` | The query at first, when `query` is not set: a sort, a page size, filters. |
 | `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
@@ -9452,6 +9567,8 @@ Holds the state. Renders a `<div>` around the table and what goes with it; witho
 | `selected` | `readonly (string \| number)[]` | The keys of the selected rows, to control them: set them with the change handler. |
 | `defaultSelected` | `readonly (string \| number)[]` | The keys of the rows selected at first, when `selected` is not set. |
 | `name` | `string` | Sends the keys of the selected rows with a form, one field each under this name. |
+| `server` | `DataTableServer` | The rows come from a server, already ordered, found, filtered and paged for the query, and are shown as they came. `total`: how many rows match, for numbered pages. `nextCursor`: for a server that pages with a cursor, that of the next page, or `null` on the last. |
+| `loading` | `boolean` | Rows are on their way: the table says it is busy, and its pages wait. |
 | `query` | `Partial<DataTableQuery>` | The query, to control it: set it with the change handler. |
 | `defaultQuery` | `Partial<DataTableQuery>` | The query at first, when `query` is not set: a sort, a page size, filters. |
 | `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
@@ -9644,7 +9761,8 @@ The data table without components: spread the attributes on your own elements.
 | Returns | Type | Description |
 |---|---|---|
 | `query` (required) | `DataTableQuery` | The query now. |
-| `matched` (required) | `readonly Row[]` | The rows that match on every page, in order. |
+| `matched` (required) | `readonly Row[]` | The rows that match on every page, in order; with a server, the rows it gave. |
+| `loading` (required) | `boolean` | Rows are on their way from a server. |
 | `setQuery` (required) | `(query: DataTableQuery) => void` | Sets the whole query: the change handler is called. |
 | `toggleSort` (required) | `(key: string) => void` | Orders by a column: up, down, then as the rows came. |
 | `setSort` (required) | `(sort: DataTableSort \| null) => void` | Sets the order, or `null` for the order the rows came in. |
@@ -9686,7 +9804,7 @@ The data table without components: spread the attributes on your own elements.
 | `getEmptyProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your empty element. |
 | `getEmptyCellProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your empty-cell element. |
 | `rows` (required) | `Row[]` | The rows of the page. |
-| `total` (required) | `number` | How many rows match, on every page. |
+| `total` (required) | `number` | How many rows match, on every page; `NaN` when a server pages with a cursor and does not say. |
 | `pageCount` (required) | `number` | How many pages there are: 1 at least. |
 | `page` (required) | `number` | The page shown, within 1 and `pageCount`. |
 | `columns` (required) | `readonly DataTableColumn<Row>[]` | The columns, as given. |
@@ -9698,7 +9816,8 @@ The data table without components: bind the attributes to your own elements with
 | Returns | Type | Description |
 |---|---|---|
 | `query` (required) | `DataTableQuery` | The query now. |
-| `matched` (required) | `readonly Row[]` | The rows that match on every page, in order. |
+| `matched` (required) | `readonly Row[]` | The rows that match on every page, in order; with a server, the rows it gave. |
+| `loading` (required) | `boolean` | Rows are on their way from a server. |
 | `setQuery` (required) | `(query: DataTableQuery) => void` | Sets the whole query: the change handler is called. |
 | `toggleSort` (required) | `(key: string) => void` | Orders by a column: up, down, then as the rows came. |
 | `setSort` (required) | `(sort: DataTableSort \| null) => void` | Sets the order, or `null` for the order the rows came in. |
@@ -9740,7 +9859,7 @@ The data table without components: bind the attributes to your own elements with
 | `getEmptyProps` (required) | `() => HTMLAttributes` | Attributes for your empty element. |
 | `getEmptyCellProps` (required) | `() => HTMLAttributes` | Attributes for your empty-cell element. |
 | `rows` (required) | `Row[]` | The rows of the page. |
-| `total` (required) | `number` | How many rows match, on every page. |
+| `total` (required) | `number` | How many rows match, on every page; `NaN` when a server pages with a cursor and does not say. |
 | `pageCount` (required) | `number` | How many pages there are: 1 at least. |
 | `page` (required) | `number` | The page shown, within 1 and `pageCount`. |
 | `columns` (required) | `readonly DataTableColumn<Row>[]` | The columns, as given. |
@@ -10299,7 +10418,7 @@ Each release lists what is new, what is fixed and, while in 0.x, how to update c
 
 ## Next
 
-- **DataTable**, the first step of 0.3: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Rows selected with boxes (`selectable`), kept across pages and sent with a form (`name`). A server and virtual scrolling come next.
+- **DataTable**, the first step of 0.3: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Rows selected with boxes (`selectable`), kept across pages and sent with a form (`name`). Rows from a server (`server`: a total, or a cursor), with `loading` and a `signal` for each query. Virtual scrolling comes next.
 
 ## 0.2.2
 
