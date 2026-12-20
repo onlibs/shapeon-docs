@@ -4631,11 +4631,63 @@ The value is an ISO date, `'2026-12-18'`, or `null` for none. It has no time and
 
 ### Typing a date
 
-The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`), in the Gregorian calendar with Latin digits. In Uzbek and Russian it is `18.12.2026`, the same in every browser (see [Texts and languages](https://shapeon.onlibs.dev/guide/texts#dates-in-every-browser)). Typed text is read when focus leaves the input or on Enter: the day, month and four-digit year in the order of `locale`, or an ISO date. Read strictly, nothing is guessed:
+The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`), in the Gregorian calendar with Latin digits. In Uzbek and Russian it is `18.12.2026`, the same in every browser (see [Texts and languages](https://shapeon.onlibs.dev/guide/texts#dates-in-every-browser)). While you type, the input keeps the shape of a date: only digits go in, the signs between the parts come by themselves (`12182026` is `12/18/2026`), and nothing goes past the year. Each part keeps its place: a digit deleted in the middle leaves a gap to type into, and a digit typed into a full part takes the place of the next one. A month and a day stay real while you type: `7` goes in as `07/`, and a second digit that makes no month or day (`13`, `32`, `00`, or `31` in April) is not taken. A sign typed after one digit closes that part, so `1/5/2026` is `01/05/2026`, also when pasted; pasted ISO text such as `2026-12-18` becomes the text of its day.
+
+In Uzbek, from `ShapeonProvider` with `uz`, the day comes first and the signs are dots: `18.12.2026`, with the calendar in Uzbek too.
+
+React:
+
+```tsx
+import { DatePicker } from '@shapeon/react/date-picker'
+import { ShapeonProvider, uz } from '@shapeon/react/texts'
+
+export function DeliveryInUzbek() {
+  return (
+    <ShapeonProvider texts={uz}>
+      <DatePicker label="Yetkazish sanasi" name="delivery" defaultValue="2026-12-18" />
+    </ShapeonProvider>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { DatePicker } from '@shapeon/vue/date-picker'
+import { ShapeonProvider, uz } from '@shapeon/vue/texts'
+</script>
+
+<template>
+  <ShapeonProvider :texts="uz">
+    <DatePicker label="Yetkazish sanasi" name="delivery" default-value="2026-12-18" />
+  </ShapeonProvider>
+</template>
+```
+
+Typed text is read when focus leaves the input or on Enter: the day, month and four-digit year in the order of `locale`, or an ISO date. Read strictly, nothing is guessed:
 
 - a real day becomes the value, moved inside `min` and `max`;
 - an empty input makes the value `null`;
 - a day that does not exist (`02/31/2026`), a part of a date (`12/18`) or other text puts back the text of the old value.
+
+### Your own format
+
+`format` sets the shape of the text: `dd`, `mm` and `yyyy` once each, in any order, with any signs between them. Typing, the placeholder and the reading of typed text follow it. The value and the form stay ISO.
+
+```tsx [React]
+<DatePicker label="Delivery" format="dd/mm/yyyy" />     {/* 18/12/2026 */}
+<DatePicker label="Delivery" format="yyyy-mm-dd" />     {/* 2026-12-18 */}
+<DatePicker label="Delivery" format="dd | mm | yyyy" /> {/* 18 | 12 | 2026 */}
+```
+
+```vue [Vue]
+<DatePicker label="Delivery" format="dd/mm/yyyy" />     <!-- 18/12/2026 -->
+<DatePicker label="Delivery" format="yyyy-mm-dd" />     <!-- 2026-12-18 -->
+<DatePicker label="Delivery" format="dd | mm | yyyy" /> <!-- 18 | 12 | 2026 -->
+```
+
+A format without its three parts is no format: development says so in the console, and the shape of `locale` stays.
 
 ### Limits
 
@@ -4832,6 +4884,7 @@ A whole date picker in one element: a label, an input, a button and the calendar
 | `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default: the provider's, else `en-US`. Not the browser's: the server and the browser write the same. |
 | `startOfWeek` | `number` | The first day of a week: 0 for Sunday, 1 for Monday. Default: from `locale`, Monday in `uz` and `ru`. |
 | `closeOnSelect` | `boolean` | Closes the calendar once a day (or a range) is chosen. Default true. |
+| `format` | `string` | The shape of the text: `dd`, `mm` and `yyyy` once each, with any signs between them, such as `dd/mm/yyyy`, `yyyy-mm-dd` or `dd \| mm \| yyyy`. Typing, the placeholder and the reading of typed text follow it; the value and the form stay ISO. Default: the shape of `locale`. |
 | `placeholder` | `string` | Shown while the input is empty. Default: the shape of a date in `locale`, `mm/dd/yyyy`. |
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
@@ -4876,6 +4929,7 @@ Holds the state of one day. Renders a `<div>` with the hidden input that sends i
 | `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default: the provider's, else `en-US`. Not the browser's: the server and the browser write the same. |
 | `startOfWeek` | `number` | The first day of a week: 0 for Sunday, 1 for Monday. Default: from `locale`, Monday in `uz` and `ru`. |
 | `closeOnSelect` | `boolean` | Closes the calendar once a day (or a range) is chosen. Default true. |
+| `format` | `string` | The shape of the text: `dd`, `mm` and `yyyy` once each, with any signs between them, such as `dd/mm/yyyy`, `yyyy-mm-dd` or `dd \| mm \| yyyy`. Typing, the placeholder and the reading of typed text follow it; the value and the form stay ISO. Default: the shape of `locale`. |
 | `placeholder` | `string` | Shown while the input is empty. Default: the shape of a date in `locale`, `mm/dd/yyyy`. |
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
@@ -4921,6 +4975,7 @@ Holds the state of a range. The parts of DatePicker work inside it.
 | `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default: the provider's, else `en-US`. Not the browser's: the server and the browser write the same. |
 | `startOfWeek` | `number` | The first day of a week: 0 for Sunday, 1 for Monday. Default: from `locale`, Monday in `uz` and `ru`. |
 | `closeOnSelect` | `boolean` | Closes the calendar once a day (or a range) is chosen. Default true. |
+| `format` | `string` | The shape of the text: `dd`, `mm` and `yyyy` once each, with any signs between them, such as `dd/mm/yyyy`, `yyyy-mm-dd` or `dd \| mm \| yyyy`. Typing, the placeholder and the reading of typed text follow it; the value and the form stay ISO. Default: the shape of `locale`. |
 | `placeholder` | `string` | Shown while the input is empty. Default: the shape of a date in `locale`, `mm/dd/yyyy`. |
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
@@ -5137,6 +5192,7 @@ A whole date range picker in one element: a label, two inputs, a button and the 
 | `locale` | `string` | The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`. Default: the provider's, else `en-US`. Not the browser's: the server and the browser write the same. |
 | `startOfWeek` | `number` | The first day of a week: 0 for Sunday, 1 for Monday. Default: from `locale`, Monday in `uz` and `ru`. |
 | `closeOnSelect` | `boolean` | Closes the calendar once a day (or a range) is chosen. Default true. |
+| `format` | `string` | The shape of the text: `dd`, `mm` and `yyyy` once each, with any signs between them, such as `dd/mm/yyyy`, `yyyy-mm-dd` or `dd \| mm \| yyyy`. Typing, the placeholder and the reading of typed text follow it; the value and the form stay ISO. Default: the shape of `locale`. |
 | `placeholder` | `string` | Shown while the input is empty. Default: the shape of a date in `locale`, `mm/dd/yyyy`. |
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
@@ -9595,6 +9651,8 @@ Each release lists what is new, what is fixed and, while in 0.x, how to update c
 ## Next
 
 - **The kit**: `@shapeon/kit`, a ready look for every component in one CSS file, black and white by default, with a dark mode and colour themes (`blue`, `green`, `violet`, `orange`, `rose`). Your classes and Tailwind win over it. See [the kit](https://shapeon.onlibs.dev/guide/kit).
+- **Typing a date keeps its shape**: DatePicker and DateRangePicker take only digits, put the signs between the parts in by themselves and stop after the year. Each part keeps its place while you edit in the middle, and a month or a day cannot be typed past its last (`13`, `32`, `31` in April). A sign after one digit closes the part (`1/5/2026` is `01/05/2026`, typed or pasted), and pasted ISO text becomes its day.
+- **A date in your own format**: DatePicker and DateRangePicker take `format`, such as `dd/mm/yyyy`, `yyyy-mm-dd` or `dd | mm | yyyy`: the order of the parts and any signs between them. The value and the form stay ISO.
 - **Card, Tag, Skeleton and EmptyState**: components that are only a look, with no behaviour. Card has a title, a description and a footer; Tag a colour (`accent`, `info`, `success`, `warning`, `error`); Skeleton stands for content that loads and is hidden from screen readers; EmptyState has a title from the [texts](https://shapeon.onlibs.dev/guide/texts) ("Nothing here yet", in Uzbek and Russian too), an icon and actions.
 
 ### How to update
