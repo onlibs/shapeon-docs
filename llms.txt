@@ -46,6 +46,10 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [Breadcrumbs](https://shapeon.onlibs.dev/components/breadcrumbs): Where the page is in the site. The last step is the open page, steps without an address are text, and the separators are hidden from screen readers.
 - [Avatar](https://shapeon.onlibs.dev/components/avatar): A photo, or initials when there is none or it fails. The image is in the server's HTML, and the initials work in any language.
 - [Progress](https://shapeon.onlibs.dev/components/progress): How much of a task is done, or that it is running when nobody knows how much. The length comes from CSS, and screen readers hear a text you write.
+- [Card](https://shapeon.onlibs.dev/components/card): A box that groups one thing on the page, with a title, a description and actions. Only a look, drawn by the kit.
+- [Tag](https://shapeon.onlibs.dev/components/tag): A short label next to something, such as a status or a category, in one of six colours. Only a look, drawn by the kit.
+- [Skeleton](https://shapeon.onlibs.dev/components/skeleton): A grey shape in the place of content that is still loading. Screen readers skip it. Only a look, drawn by the kit.
+- [EmptyState](https://shapeon.onlibs.dev/components/empty-state): What a list, a table or a search shows when it has nothing, with a title from the texts, a few words and an action. Only a look, drawn by the kit.
 
 ## Project
 

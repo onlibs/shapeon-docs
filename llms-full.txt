@@ -1186,6 +1186,17 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Avatar](https://shapeon.onlibs.dev/components/avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](https://shapeon.onlibs.dev/components/progress) | `progress` | How much of a task is done. |
 
+## Looks
+
+Only a look, with no behaviour: the kit draws them. Without the kit they are plain elements with names for your CSS.
+
+| Component | Entry | For |
+|---|---|---|
+| [Card](https://shapeon.onlibs.dev/components/card) | `card` | A box around one thing, with a title and actions. |
+| [Tag](https://shapeon.onlibs.dev/components/tag) | `tag` | A short label, such as a status. |
+| [Skeleton](https://shapeon.onlibs.dev/components/skeleton) | `skeleton` | A shape in the place of content that is loading. |
+| [EmptyState](https://shapeon.onlibs.dev/components/empty-state) | `empty-state` | What a list shows when it has nothing. |
+
 What comes next is on the [roadmap](https://shapeon.onlibs.dev/roadmap).
 
 ---
@@ -8856,6 +8867,491 @@ The progress bar without components: bind the attributes to your own elements wi
 
 ---
 
+Source: https://shapeon.onlibs.dev/components/card
+
+# Card
+
+A box that groups one thing on the page: an order, a setting, a person.
+
+React:
+
+```tsx
+import { Button } from '@shapeon/react/button'
+import { Card } from '@shapeon/react/card'
+
+export function OrderCard() {
+  return (
+    <Card
+      title="Order 1024"
+      description="Placed on 18.12.2026, three items."
+      footer={<Button>Open</Button>}
+    >
+      Delivery to Tashkent by courier.
+    </Card>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Button } from '@shapeon/vue/button'
+import { Card } from '@shapeon/vue/card'
+</script>
+
+<template>
+  <Card title="Order 1024" description="Placed on 18.12.2026, three items.">
+    Delivery to Tashkent by courier.
+    <template #footer><Button>Open</Button></template>
+  </Card>
+</template>
+```
+
+## When to use
+
+Use `Card` to set one thing apart from the rest of the page. It has no behaviour: it is only a look. The [kit](https://shapeon.onlibs.dev/roadmap) draws it; without the kit it is a plain element with names for your CSS.
+
+## Examples
+
+### With the parts
+
+The parts put the title, the description and the footer where you want. The title can be a heading of the right level, and the card a `section` or an `article`:
+
+```tsx [React]
+<CardRoot as="article">
+  <CardHeader>
+    <CardTitle as="h2">Order 1024</CardTitle>
+    <CardDescription>Placed on 18.12.2026.</CardDescription>
+  </CardHeader>
+  <p>Delivery to Tashkent by courier.</p>
+  <CardFooter>
+    <Button>Open</Button>
+  </CardFooter>
+</CardRoot>
+```
+
+```vue [Vue]
+<CardRoot as="article">
+  <CardHeader>
+    <CardTitle as="h2">Order 1024</CardTitle>
+    <CardDescription>Placed on 18.12.2026.</CardDescription>
+  </CardHeader>
+  <p>Delivery to Tashkent by courier.</p>
+  <CardFooter>
+    <Button>Open</Button>
+  </CardFooter>
+</CardRoot>
+```
+
+## Accessibility
+
+A card is a `<div>`. Give it `as="section"` with a heading inside, or `as="article"` for a piece that stands on its own, when that is what it is on the page. The title is a `<div>` until you give it `as="h2"` or another level.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `card` | `<div>` | |
+| `card-header` | `<div>` | |
+| `card-title` | `<div>` | |
+| `card-description` | `<div>` | |
+| `card-footer` | `<div>` | |
+
+## API
+
+### Card
+
+React:
+
+A whole card in one element: the title and the description, `children`, then the footer.
+
+| Prop | Type | Description |
+|---|---|---|
+| `title` | `ReactNode` | The title over the content. |
+| `description` | `ReactNode` | The text under the title. |
+| `footer` | `ReactNode` | The actions at the end, such as buttons. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### CardRoot
+
+React:
+
+The box. Make it a `section` or an `article` with `as` where that fits the page.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### CardHeader
+
+React:
+
+The title and the description together.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### CardTitle
+
+React:
+
+The title. A heading of the right level with `as`, such as `as="h2"`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### CardDescription
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### CardFooter
+
+React:
+
+The actions at the end, such as buttons.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+---
+
+Source: https://shapeon.onlibs.dev/components/tag
+
+# Tag
+
+A short label next to something: a status, a category.
+
+React:
+
+```tsx
+import { Tag } from '@shapeon/react/tag'
+
+export function OrderTags() {
+  return (
+    <div className="row">
+      <Tag>Draft</Tag>
+      <Tag type="accent">New</Tag>
+      <Tag type="info">Packed</Tag>
+      <Tag type="success">Paid</Tag>
+      <Tag type="warning">Late</Tag>
+      <Tag type="error">Cancelled</Tag>
+    </div>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Tag } from '@shapeon/vue/tag'
+</script>
+
+<template>
+  <div class="row">
+    <Tag>Draft</Tag>
+    <Tag type="accent">New</Tag>
+    <Tag type="info">Packed</Tag>
+    <Tag type="success">Paid</Tag>
+    <Tag type="warning">Late</Tag>
+    <Tag type="error">Cancelled</Tag>
+  </div>
+</template>
+```
+
+## When to use
+
+Use `Tag` for a word or two that describe something next to them. It has no behaviour: it is only a look. To take tags out or add them while typing, a tags input will come after 1.0.
+
+## Examples
+
+### Colours
+
+`type` is `accent`, `info`, `success`, `warning` or `error`, and your CSS sees it as `data-type`. Without it, the tag is grey.
+
+## Accessibility
+
+A colour means nothing to a screen reader, and some people do not see it: let the word say it too, such as "Paid" or "Late", not only green or red.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `tag` | `<span>` | `data-type` |
+
+## API
+
+### Tag
+
+React:
+
+A label in a line of text. Its colour is a look, not a meaning for screen readers: let the words say it too, such as "Paid" or "Late".
+
+| Prop | Type | Description |
+|---|---|---|
+| `type` | `TagType` | What it says: `accent`, `info`, `success`, `warning` or `error`. Without it, grey. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+---
+
+Source: https://shapeon.onlibs.dev/components/skeleton
+
+# Skeleton
+
+A grey shape in the place of content that is still loading.
+
+React:
+
+```tsx
+import { Skeleton } from '@shapeon/react/skeleton'
+
+export function LoadingOrder() {
+  return (
+    <div aria-busy="true" className="row">
+      <Skeleton style={{ inlineSize: '2.5rem', blockSize: '2.5rem', borderRadius: '50%' }} />
+      <div style={{ display: 'grid', gap: '8px', flex: 1 }}>
+        <Skeleton style={{ inlineSize: '40%' }} />
+        <Skeleton style={{ inlineSize: '80%' }} />
+      </div>
+    </div>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Skeleton } from '@shapeon/vue/skeleton'
+</script>
+
+<template>
+  <div aria-busy="true" class="row">
+    <Skeleton style="inline-size: 2.5rem; block-size: 2.5rem; border-radius: 50%" />
+    <div style="display: grid; gap: 8px; flex: 1">
+      <Skeleton style="inline-size: 40%" />
+      <Skeleton style="inline-size: 80%" />
+    </div>
+  </div>
+</template>
+```
+
+## When to use
+
+Use `Skeleton` where the shape of the content is known before it comes: a line of text, a picture, a row. The page then does not jump when the content arrives. For a wait with no known shape, use a spinner or [Progress](https://shapeon.onlibs.dev/components/progress).
+
+## Examples
+
+### Size and shape
+
+A skeleton takes its size from your CSS or `style`, such as `inline-size: 60%` for a line, or a square with `border-radius: 50%` for an avatar.
+
+## Accessibility
+
+A skeleton has `aria-hidden="true"`: screen readers skip it. Tell them that the region is loading with `aria-busy="true"` on it, and take it off when the content is there.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `skeleton` | `<span>` | |
+
+## API
+
+### Skeleton
+
+React:
+
+A shape that stands for a line, a picture or a button while they load. Screen readers skip it: set `aria-busy` on the region that loads. Its size comes from your CSS or `style`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+---
+
+Source: https://shapeon.onlibs.dev/components/empty-state
+
+# EmptyState
+
+What a list, a table or a search shows when it has nothing.
+
+React:
+
+```tsx
+import { Button } from '@shapeon/react/button'
+import { EmptyState } from '@shapeon/react/empty-state'
+
+export function NoOrders() {
+  return (
+    <EmptyState description="Orders show here once a customer buys.">
+      <Button>Add an order</Button>
+    </EmptyState>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Button } from '@shapeon/vue/button'
+import { EmptyState } from '@shapeon/vue/empty-state'
+</script>
+
+<template>
+  <EmptyState description="Orders show here once a customer buys.">
+    <Button>Add an order</Button>
+  </EmptyState>
+</template>
+```
+
+## When to use
+
+Use `EmptyState` in the place of a list, a table or results that are empty, to say why and what to do next. It has no behaviour: it is only a look.
+
+## Examples
+
+### Title and icon
+
+Without `title`, the title comes from the [texts](https://shapeon.onlibs.dev/guide/texts): "Nothing here yet", or its words in Uzbek and Russian. `title={null}` in React, or `title=""`, shows none. `icon` takes your icon or picture: Shapeon has no icons of its own (in Vue, the `#icon` slot).
+
+```tsx [React]
+<EmptyState icon={<SearchIcon />} title="No results" description="Try other words." />
+```
+
+```vue [Vue]
+<EmptyState title="No results" description="Try other words.">
+  <template #icon><SearchIcon /></template>
+</EmptyState>
+```
+
+## Accessibility
+
+The icon has `aria-hidden="true"`: the title says what it means. When the empty state comes after a search, say the number of results in a live region, as Combobox does.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `empty-state` | `<div>` | |
+| `empty-state-icon` | `<div>` | |
+| `empty-state-title` | `<div>` | |
+| `empty-state-description` | `<div>` | |
+
+## API
+
+### EmptyState
+
+React:
+
+A whole empty state in one element. `children` come last: the actions, such as a button.
+
+| Prop | Type | Description |
+|---|---|---|
+| `icon` | `ReactNode` | Your icon or picture over the title. Nothing when left out: Shapeon has no icons. |
+| `title` | `ReactNode` | The title. Left out, it comes from the texts: "Nothing here yet". `null` or `''` shows none. |
+| `description` | `ReactNode` | A few words under the title: why it is empty, what comes here. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### EmptyStateRoot
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### EmptyStateIcon
+
+React:
+
+The place of your icon or picture. Screen readers skip it: the title says it all.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### EmptyStateTitle
+
+React:
+
+The title. A heading of the right level with `as`, such as `as="h2"`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### EmptyStateDescription
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+---
+
 Source: https://shapeon.onlibs.dev/roadmap
 
 # Roadmap
@@ -8919,6 +9415,14 @@ Source: https://shapeon.onlibs.dev/releases
 # Releases
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
+
+## Next
+
+- **Card, Tag, Skeleton and EmptyState**: components that are only a look, with no behaviour. Card has a title, a description and a footer; Tag a colour (`accent`, `info`, `success`, `warning`, `error`); Skeleton stands for content that loads and is hidden from screen readers; EmptyState has a title from the [texts](https://shapeon.onlibs.dev/guide/texts) ("Nothing here yet", in Uzbek and Russian too), an icon and actions.
+
+### How to update
+
+A language of your own, written as a whole `Texts` object, needs one more word: `emptyState: { title: '…' }`. TypeScript names it. Words put over `en`, `uz` or `ru` with `withTexts` or `ShapeonProvider` need nothing.
 
 ## 0.2.1
 
