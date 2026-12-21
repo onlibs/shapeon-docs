@@ -12,6 +12,7 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [Control from outside](https://shapeon.onlibs.dev/guide/outside): Work a component from anywhere on the page: give it the state of its hook, then read that state and call its actions from your own buttons.
 - [Styling](https://shapeon.onlibs.dev/guide/styling): Style Shapeon parts with data attributes, classes or Tailwind. The attributes, the states, and the CSS variables for popups.
 - [The kit](https://shapeon.onlibs.dev/guide/kit): The ready look for Shapeon, @shapeon/kit. One CSS file for any framework, with light and dark modes, colour themes, your own accent, and how to make a kit of your own.
+- [Build your own kit](https://shapeon.onlibs.dev/guide/own-kit): Make a kit of your own for Shapeon, step by step. The package, the tokens, one component written from the start, dark mode and themes, using it in React, Vue and Tailwind, publishing it privately, and keeping it up with Shapeon.
 - [Texts and languages](https://shapeon.onlibs.dev/guide/texts): Put every component in Uzbek, Russian or your own words from one place. Dates, numbers and sizes follow the language, the same in every browser and on the server.
 - [Server rendering](https://shapeon.onlibs.dev/guide/ssr): Shapeon in Next.js server components and in Nuxt - what renders on the server, and where a client component is needed.
 - [Accessibility](https://shapeon.onlibs.dev/guide/accessibility): What Shapeon does for keyboard and screen reader users, what you still have to do, and how it is tested.
