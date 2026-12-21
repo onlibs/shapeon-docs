@@ -1003,6 +1003,8 @@ A button takes its kind and size as attributes: `data-variant="primary"`, `"ghos
 <Button data-variant="primary">Save</Button>
 ```
 
+A [DataTable](https://shapeon.onlibs.dev/components/data-table) takes `data-size="sm"` too, for rows close together.
+
 ## Your CSS wins
 
 Every rule of the kit is in the cascade layer `shapeon` and inside `:where()`. Any class of yours wins over it, with no `!important`.
@@ -1320,8 +1322,9 @@ The pairs it checks, to keep in mind when you choose a colour:
 | `fg`, `fg-muted`, `fg-subtle` | `bg`, `surface` |
 | `fg`, `fg-muted` | `muted` |
 | `accent-fg` | `accent` |
-| `accent-text` | `bg`, `surface`, and the soft accent |
-| `danger-text`, `success-text`, `warning-text`, `info-text` | `surface`, and the tinted background of an alert |
+| `accent-text` | `bg`, `surface`, the soft accent, and an accent tag |
+| `danger-text`, `success-text`, `warning-text`, `info-text` | `surface`, the tinted background of an alert, and that of a tag |
+| `fg` | the grey background of a tag |
 | `border-strong` (3:1) | `bg`, `surface` |
 
 ---
@@ -9437,9 +9440,6 @@ const rows = orders
 </template>
 ```
 
-**In 0.3:**
-DataTable grows in steps: this is the table in the browser. Selection, a server that works out the rows and virtual scrolling for very long lists come next; see the [roadmap](https://shapeon.onlibs.dev/roadmap).
-
 ## When to use
 
 Use `DataTable` for rows of the same kind that people compare, order and look through: orders, customers, payments. For a short list of choices, use a [Select](https://shapeon.onlibs.dev/components/select); for a few facts about one thing, a [Card](https://shapeon.onlibs.dev/components/card).
@@ -9598,6 +9598,98 @@ const rows = orders
 </template>
 ```
 
+### Actions on the selected rows
+
+`useDataTable` gives the selected rows and `clearSelection`: a bar of your own works on them, and the table takes the same state with `api`.
+
+React:
+
+```tsx
+import { Button } from '@shapeon/react/button'
+import { DataTable, type DataTableColumn, useDataTable } from '@shapeon/react/data-table'
+import { useState } from 'react'
+import { type Order, orders } from './data'
+
+const columns: DataTableColumn<Order>[] = [
+  { key: 'customer', label: 'Customer', sortable: true },
+  { key: 'city', label: 'City' },
+  { key: 'total', label: 'Total', align: 'end' },
+]
+
+export function OrdersWithActions() {
+  const [shipped, setShipped] = useState<string[]>([])
+  const table = useDataTable({
+    rows: orders,
+    columns,
+    label: 'Orders with actions',
+    selectable: true,
+    defaultQuery: { pageSize: 5 },
+  })
+  const picked = table.selectedRows
+  const ship = () => {
+    setShipped(picked.map((order) => order.customer))
+    table.clearSelection()
+  }
+  return (
+    <div className="stack">
+      <div className="row" role="toolbar" aria-label="Selected orders">
+        <span>{picked.length} selected</span>
+        <Button data-variant="primary" disabled={picked.length === 0} onClick={ship}>
+          Ship
+        </Button>
+        <Button disabled={picked.length === 0} onClick={table.clearSelection}>
+          Clear
+        </Button>
+      </div>
+      <DataTable api={table} />
+      {shipped.length > 0 && <p>Shipped: {shipped.join(', ')}</p>}
+    </div>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Button } from '@shapeon/vue/button'
+import { DataTable, type DataTableColumn, useDataTable } from '@shapeon/vue/data-table'
+import { computed, ref } from 'vue'
+import { type Order, orders } from './data'
+
+const columns: DataTableColumn<Order>[] = [
+  { key: 'customer', label: 'Customer', sortable: true },
+  { key: 'city', label: 'City' },
+  { key: 'total', label: 'Total', align: 'end' },
+]
+const shipped = ref<string[]>([])
+const table = useDataTable({
+  rows: orders,
+  columns,
+  label: 'Orders with actions',
+  selectable: true,
+  defaultQuery: { pageSize: 5 },
+})
+const picked = computed(() => table.value.selectedRows)
+const ship = () => {
+  shipped.value = picked.value.map((order) => order.customer)
+  table.value.clearSelection()
+}
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row" role="toolbar" aria-label="Selected orders">
+      <span>{{ picked.length }} selected</span>
+      <Button data-variant="primary" :disabled="picked.length === 0" @click="ship">Ship</Button>
+      <Button :disabled="picked.length === 0" @click="table.clearSelection()">Clear</Button>
+    </div>
+    <DataTable :api="table" />
+    <p v-if="shipped.length > 0">Shipped: {{ shipped.join(', ') }}</p>
+  </div>
+</template>
+```
+
 ### The query
 
 All that the table shows is one query: `{ sort, search, filters, page, pageSize }`. Give `defaultQuery` to start from it, or `query` with `onQueryChange` (`v-model:query` in Vue) to keep it in your state. A change of the order, the search or a filter goes back to the first page.
@@ -9612,6 +9704,55 @@ import { queryFromSearchParams, queryToSearchParams } from '@shapeon/core'
 const query = queryFromSearchParams(location.search, { pageSize: 20 })
 history.replaceState(null, '', `?${queryToSearchParams(query, { pageSize: 20 })}`)
 ```
+
+With a router, the query is read from the address and each change goes back to it, so the Back button and a shared link show the same rows. Keep the defaults outside the component, the same object every time:
+
+```tsx [React Router]
+import { queryFromSearchParams, queryToSearchParams } from '@shapeon/core'
+import { useMemo } from 'react'
+import { useSearchParams } from 'react-router'
+
+const defaults = { pageSize: 20 }
+
+function Orders() {
+  const [params, setParams] = useSearchParams()
+  const query = useMemo(() => queryFromSearchParams(params, defaults), [params])
+  return (
+    <DataTable
+      rows={orders}
+      columns={columns}
+      label="Orders"
+      query={query}
+      onQueryChange={(next) => setParams(queryToSearchParams(next, defaults), { replace: true })}
+    />
+  )
+}
+```
+
+```vue [Vue Router]
+<script setup lang="ts">
+import { type DataTableQuery, queryFromSearchParams, queryToSearchParams } from '@shapeon/core'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+const defaults = { pageSize: 20 }
+const route = useRoute()
+const router = useRouter()
+const query = computed(() =>
+  queryFromSearchParams(new URL(route.fullPath, 'http://page').searchParams, defaults),
+)
+const change = (next: DataTableQuery) => {
+  const search = queryToSearchParams(next, defaults).toString()
+  router.replace(search ? `${route.path}?${search}` : route.path)
+}
+</script>
+
+<template>
+  <DataTable :rows="orders" :columns="columns" label="Orders" :query="query" @update:query="change" />
+</template>
+```
+
+Both keep only the parameters of the table in the address; when the page has others, add them to what `queryToSearchParams` gives.
 
 ### Virtual scrolling
 
@@ -9662,7 +9803,42 @@ const rows = manyOrders()
 </template>
 ```
 
-The box is `30rem` high: set `--shapeon-data-table-height` in your CSS for another height, or `100%` in a container that has one. Rows have one height, measured from the first one drawn, so a cell keeps to one line; `virtual: { rowHeight, overscan }` gives the guess before that and how many rows are drawn around those in view. The row with the focus stays drawn when it scrolls away, so the keyboard never loses its place. With `DataTableRoot`, `DataTableTable` puts itself in a `DataTableViewport`, unless it is already in yours. With a server, the table has pages.
+The box is `30rem` high: set `--shapeon-data-table-height` in your CSS for another height, or `100%` in a container that has one. Rows have one height, measured from the first one drawn, so a cell keeps to one line; `virtual: { rowHeight, overscan }` gives the guess before that and how many rows are drawn around those in view. The row with the focus stays drawn when it scrolls away, so the keyboard never loses its place. With a server, the table has pages.
+
+### On a narrow screen
+
+Every table is in a box, `DataTableViewport`, that scrolls across when the table is wider than the box: on a phone the columns keep their width and the page does not move sideways. The box measures itself, and while the table is wider it is a region named after the table that takes the focus, so the keyboard scrolls it too. With `DataTableRoot`, `DataTableTable` puts itself in one, unless it is already in yours.
+
+### Rows close together
+
+With the [kit](https://shapeon.onlibs.dev/guide/kit), `data-size="sm"` on the table makes its rows lower and its text smaller, for many rows at a glance.
+
+```html
+<DataTable data-size="sm" :rows="orders" :columns="columns" label="Orders" />
+```
+
+### While the rows load
+
+While a table from a server has no rows yet, it says "Loading…" in their place. `empty` (React) or the `#empty` slot (Vue) puts your own there, such as a [Skeleton](https://shapeon.onlibs.dev/components/skeleton). Given only while `loading`, as here, the texts come back when nothing is found.
+
+```tsx [React]
+<DataTable
+  rows={rows}
+  columns={columns}
+  label="Orders"
+  server={{ total }}
+  loading={loading}
+  empty={loading ? <Skeleton style={{ inlineSize: '60%' }} /> : undefined}
+/>
+```
+
+```vue [Vue]
+<DataTable :rows="rows" :columns="columns" label="Orders" :server="{ total }" :loading="loading">
+  <template v-if="loading" #empty>
+    <Skeleton :style="{ inlineSize: '60%' }" />
+  </template>
+</DataTable>
+```
 
 ### With a server
 
@@ -9779,7 +9955,7 @@ With a server, the selection keeps the keys of rows on other pages: give each ro
 
 ## Accessibility
 
-The table is a `<table>` with its head and its cells, named by `label`. A header that orders has a button and `aria-sort` on its cell. After a search or a filter, screen readers hear how many rows there are now. When no row is left, one cell across the columns says so: "No rows yet", or "Nothing found" after a search; both come from the [texts](https://shapeon.onlibs.dev/guide/texts). The box of a row is named after its first cell ("Select Ali Valiyev"), the one in the header "Select the rows of this page"; it shows "some" when part of the page is selected. The pages are a [Pagination](https://shapeon.onlibs.dev/components/pagination) named after the table, so that two tables on a page are told apart. A virtual table says how many rows there are in all (`aria-rowcount`) and the place of each row drawn (`aria-rowindex`); its box is a region named after the table, which scrolls by keyboard too.
+The table is a `<table>` with its head and its cells, named by `label`. A header that orders has a button and `aria-sort` on its cell. After a search or a filter, screen readers hear how many rows there are now. When no row is left, one cell across the columns says so: "No rows yet", or "Nothing found" after a search; both come from the [texts](https://shapeon.onlibs.dev/guide/texts). The box of a row is named after its first cell ("Select Ali Valiyev"), the one in the header "Select the rows of this page"; it shows "some" when part of the page is selected. The pages are a [Pagination](https://shapeon.onlibs.dev/components/pagination) named after the table, so that two tables on a page are told apart. A virtual table says how many rows there are in all (`aria-rowcount`) and the place of each row drawn (`aria-rowindex`). The box of a virtual table, and of one wider than its box, is a region named after the table, which scrolls by keyboard too.
 
 | Key | Does |
 |---|---|
@@ -9791,8 +9967,8 @@ The table is a `<table>` with its head and its cells, named by `label`. A header
 
 | Part | Element | States |
 |---|---|---|
-| `data-table-root` | `<div>` | `data-loading` |
-| `data-table-viewport` | `<div>` | |
+| `data-table-root` | `<div>` | `data-loading`; with the kit, `data-size="sm"` from you |
+| `data-table-viewport` | `<div>` | `data-virtual`; `role="region"` while it scrolls |
 | `input data-table-search` | `<input>` | |
 | `data-table-table` | `<table>` | `aria-busy` |
 | `data-table-head` | `<thead>` | |
@@ -9835,6 +10011,7 @@ A whole data table in one element: the search when `searchable`, the table, its 
 | `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
 | `searchLabel` | `string` | The name of the search field. Default: the provider's texts, else `Search`. |
 | `api` | `UseDataTableReturn<Row>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `empty` | `ReactNode` | What the table shows when there are no rows, in place of the texts. |
 | `searchable` | `boolean` | Shows a search field over the table. |
 
 Vue:
@@ -9889,6 +10066,7 @@ Holds the state. Renders a `<div>` around the table and what goes with it; witho
 | `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
 | `searchLabel` | `string` | The name of the search field. Default: the provider's texts, else `Search`. |
 | `api` | `UseDataTableReturn<Row>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `empty` | `ReactNode` | What the table shows when there are no rows, in place of the texts. |
 
 Vue:
 
@@ -9947,7 +10125,7 @@ Not in Vue.
 
 React:
 
-The box that a virtual table scrolls in: give it a height (the kit gives `30rem`). It reads how far it is scrolled, its height and that of a row, and which row has the focus.
+The box around the table, which scrolls across when the table is wider. A virtual table also scrolls down in it: give it a height (the kit gives `30rem`). It reads how far it is scrolled, its size and that of a row, and which row has the focus.
 
 | Prop | Type | Description |
 |---|---|---|
@@ -10066,7 +10244,7 @@ Not in Vue.
 
 React:
 
-The row in the place of the rows when there are none: one cell across the columns. Without children, the texts: "No rows yet", or "Nothing found" after a search or a filter.
+The row in the place of the rows when there are none: one cell across the columns. Without children, the root's `empty`, else the texts: "No rows yet", or "Nothing found" after a search or a filter.
 
 | Prop | Type | Description |
 |---|---|---|
@@ -10143,7 +10321,7 @@ The data table without components: spread the attributes on your own elements.
 | `emptyText` (required) | `string` | What the table shows when no row is there or none matches; empty while there are rows. |
 | `pagesLabel` (required) | `string` | The name of the table's pages for screen readers: each landmark has a name of its own. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
-| `getViewportProps` (required) | `() => HTMLAttributes<HTMLElement>` | The box that a virtual table scrolls in. |
+| `getViewportProps` (required) | `(scrolls?: boolean) => HTMLAttributes<HTMLElement>` | The box around the table. A virtual table scrolls in it, down and across; another one only across, when it is wider than the box. `scrolls`: the box is narrower than the table, as the adapter measures it. A box that scrolls is a named region that takes the focus, to scroll by keyboard; a box that does not scroll clips nothing. |
 | `getSpaceProps` (required) | `(height: number) => HTMLAttributes<HTMLElement>` | Empty space for the rows of a virtual table that are not drawn, in pixels. |
 | `getSpaceCellProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your space-cell element. |
 | `getSearchProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your search element. |
@@ -10205,7 +10383,7 @@ The data table without components: bind the attributes to your own elements with
 | `emptyText` (required) | `string` | What the table shows when no row is there or none matches; empty while there are rows. |
 | `pagesLabel` (required) | `string` | The name of the table's pages for screen readers: each landmark has a name of its own. |
 | `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
-| `getViewportProps` (required) | `() => HTMLAttributes` | The box that a virtual table scrolls in. |
+| `getViewportProps` (required) | `(scrolls?: boolean) => HTMLAttributes` | The box around the table. A virtual table scrolls in it, down and across; another one only across, when it is wider than the box. `scrolls`: the box is narrower than the table, as the adapter measures it. A box that scrolls is a named region that takes the focus, to scroll by keyboard; a box that does not scroll clips nothing. |
 | `getSpaceProps` (required) | `(height: number) => HTMLAttributes` | Empty space for the rows of a virtual table that are not drawn, in pixels. |
 | `getSpaceCellProps` (required) | `() => HTMLAttributes` | Attributes for your space-cell element. |
 | `getSearchProps` (required) | `() => HTMLAttributes` | Attributes for your search element. |
@@ -10783,7 +10961,9 @@ Each release lists what is new, what is fixed and, while in 0.x, how to update c
 
 ## Next
 
-- **DataTable**, the first step of 0.3: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Rows selected with boxes (`selectable`), kept across pages and sent with a form (`name`). Rows from a server (`server`: a total, or a cursor), with `loading` and a `signal` for each query. Virtual scrolling (`virtual`): a hundred thousand rows in one box, only those in view drawn, the row with the focus kept.
+- **DataTable**, the first step of 0.3: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Rows selected with boxes (`selectable`), kept across pages and sent with a form (`name`). Rows from a server (`server`: a total, or a cursor), with `loading` and a `signal` for each query. Virtual scrolling (`virtual`): a hundred thousand rows in one box, only those in view drawn, the row with the focus kept. A table wider than the screen scrolls across in its box, which the keyboard reaches; `empty` in React, as `#empty` in Vue, for a Skeleton while the rows load; `data-size="sm"` in the kit for rows close together.
+
+- **Kit**: in light mode the text of success and warning, in tags and in alerts and toasts, is a little darker: on the tinted background of a tag it had less than the 4.5:1 contrast that the kit keeps. A test now checks every tag.
 
 ## 0.2.2
 
