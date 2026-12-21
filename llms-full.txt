@@ -4796,7 +4796,6 @@ The multi-select without components: spread the attributes on your own elements.
 | `remove` (required) | `(value: Item["value"]) => void` | Takes one value out of the selection, as a remove button of a tag would; the others stay. |
 | `clear` (required) | `() => void` | Empties the selection: the change handler is called with `[]`. |
 | `focus` (required) | `() => void` | Moves the focus to the trigger. |
-| `removeValue` (required) | `(value: Item["value"]) => void` | Old name of `remove`. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
 | `getTriggerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your trigger element. |
@@ -4830,7 +4829,6 @@ The multi-select without components: bind the attributes to your own elements wi
 | `remove` (required) | `(value: Item["value"]) => void` | Takes one value out of the selection, as a remove button of a tag would; the others stay. |
 | `clear` (required) | `() => void` | Empties the selection: the change handler is called with `[]`. |
 | `focus` (required) | `() => void` | Moves the focus to the trigger. |
-| `removeValue` (required) | `(value: Item["value"]) => void` | Old name of `remove`. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
 | `getTriggerProps` (required) | `() => HTMLAttributes` | Attributes for your trigger element. |
@@ -5516,8 +5514,6 @@ The date picker without components: spread the attributes on your own elements.
 | `goToNext` (required) | `() => void` | Shows the month after (or the year, or the decade). |
 | `canGoPrev` (required) | `boolean` | Whether there is a month (year, decade) before to show, within `min`: as the button has it. |
 | `canGoNext` (required) | `boolean` | Whether there is a month (year, decade) after to show, within `max`: as the button has it. |
-| `days` (required) | `string[]` | Old: the days as ISO text, one, two for a range, or none. Goes in 0.3. |
-| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Old name of `setValue`, with a list of days. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
 | `getControlProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your control element. |
@@ -5545,8 +5541,6 @@ The date picker without components: bind the attributes to your own elements wit
 | `goToNext` (required) | `() => void` | Shows the month after (or the year, or the decade). |
 | `canGoPrev` (required) | `boolean` | Whether there is a month (year, decade) before to show, within `min`: as the button has it. |
 | `canGoNext` (required) | `boolean` | Whether there is a month (year, decade) after to show, within `max`: as the button has it. |
-| `days` (required) | `string[]` | Old: the days as ISO text, one, two for a range, or none. Goes in 0.3. |
-| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Old name of `setValue`, with a list of days. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
 | `getControlProps` (required) | `() => HTMLAttributes` | Attributes for your control element. |
@@ -5576,8 +5570,6 @@ The date range picker without components: spread the attributes on your own elem
 | `goToNext` (required) | `() => void` | Shows the month after (or the year, or the decade). |
 | `canGoPrev` (required) | `boolean` | Whether there is a month (year, decade) before to show, within `min`: as the button has it. |
 | `canGoNext` (required) | `boolean` | Whether there is a month (year, decade) after to show, within `max`: as the button has it. |
-| `days` (required) | `string[]` | Old: the days as ISO text, one, two for a range, or none. Goes in 0.3. |
-| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Old name of `setValue`, with a list of days. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
 | `getControlProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your control element. |
@@ -5605,8 +5597,6 @@ The date range picker without components: bind the attributes with `v-bind`.
 | `goToNext` (required) | `() => void` | Shows the month after (or the year, or the decade). |
 | `canGoPrev` (required) | `boolean` | Whether there is a month (year, decade) before to show, within `min`: as the button has it. |
 | `canGoNext` (required) | `boolean` | Whether there is a month (year, decade) after to show, within `max`: as the button has it. |
-| `days` (required) | `string[]` | Old: the days as ISO text, one, two for a range, or none. Goes in 0.3. |
-| `setDays` (required) | `(days: readonly IsoDate[]) => void` | Old name of `setValue`, with a list of days. Goes in 0.3. |
 | `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
 | `getControlProps` (required) | `() => HTMLAttributes` | Attributes for your control element. |
@@ -6342,7 +6332,6 @@ The pin input without components: spread the attributes on your own elements.
 | `items` (required) | `number[]` | The index of each box, to render one input for each. |
 | `setValue` (required) | `(value: string) => void` | Puts a code into the boxes: the change handler is called. |
 | `clear` (required) | `() => void` | Empties every box: the change handler is called with `''`. |
-| `clearValue` (required) | `() => void` | Old name of `clear`. Goes in 0.3. |
 | `focus` (required) | `() => void` | Moves the focus to the first box. |
 | `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
@@ -6361,7 +6350,6 @@ The pin input without components: bind the attributes to your own elements with 
 | `items` (required) | `number[]` | The index of each box, to render one input for each. |
 | `setValue` (required) | `(value: string) => void` | Puts a code into the boxes: the change handler is called. |
 | `clear` (required) | `() => void` | Empties every box: the change handler is called with `''`. |
-| `clearValue` (required) | `() => void` | Old name of `clear`. Goes in 0.3. |
 | `focus` (required) | `() => void` | Moves the focus to the first box. |
 | `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
 | `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
@@ -6842,7 +6830,6 @@ The file upload without components: spread the attributes on your own elements.
 | `dragging` (required) | `boolean` | Whether files are being dragged over the drop zone. |
 | `full` (required) | `boolean` | Whether no more files can be added. |
 | `openFilePicker` (required) | `() => void` | Opens the browser's file picker. |
-| `open` (required) | `() => void` | Old name of `openFilePicker`: `open` is whether a popup is open, in the other components. Goes in 0.3. |
 | `remove` (required) | `(file: File) => void` | Takes a file out: the change handler is called. |
 | `setFiles` (required) | `(files: readonly File[]) => void` | Sets the files: the change handler is called. |
 | `clear` (required) | `() => void` | Takes every file out. |
@@ -6874,7 +6861,6 @@ The file upload without components: bind the attributes to your own elements wit
 | `dragging` (required) | `boolean` | Whether files are being dragged over the drop zone. |
 | `full` (required) | `boolean` | Whether no more files can be added. |
 | `openFilePicker` (required) | `() => void` | Opens the browser's file picker. |
-| `open` (required) | `() => void` | Old name of `openFilePicker`: `open` is whether a popup is open, in the other components. Goes in 0.3. |
 | `remove` (required) | `(file: File) => void` | Takes a file out: the change handler is called. |
 | `setFiles` (required) | `(files: readonly File[]) => void` | Sets the files: the change handler is called. |
 | `clear` (required) | `() => void` | Takes every file out. |
@@ -10913,7 +10899,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | Flexibility | Every piece of every component can be replaced: texts, icons, the loading and empty states. Control [from outside](https://shapeon.onlibs.dev/guide/outside) with `api`, the same names in every component, and your `style` wins over ours. |
 | Kit | [A ready look](https://shapeon.onlibs.dev/guide/kit) for every component in one CSS file: black and white, a dark mode and colour themes. Card, Tag, Skeleton and EmptyState, the components that are only looks. |
 | Dates as typed | A date keeps its shape and stays a real day while typed, in your own `format` |
-| On npm | 0.2.2 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core` and `@shapeon/kit` |
+| 0.3 Table | [DataTable](https://shapeon.onlibs.dev/components/data-table) on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. A guide to [build your own kit](https://shapeon.onlibs.dev/guide/own-kit). |
+| On npm | 0.3.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core` and `@shapeon/kit` |
 
 ## Next
 
@@ -10921,7 +10908,6 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| 0.3 Table | DataTable on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. |
 | Component review | Shapeon is compared with the big libraries: which components apps still miss, and whether the API leaves room for them. |
 
 ## Later
@@ -10959,11 +10945,22 @@ Source: https://shapeon.onlibs.dev/releases
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
-## Next
+## 0.3.0
 
-- **DataTable**, the first step of 0.3: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Rows selected with boxes (`selectable`), kept across pages and sent with a form (`name`). Rows from a server (`server`: a total, or a cursor), with `loading` and a `signal` for each query. Virtual scrolling (`virtual`): a hundred thousand rows in one box, only those in view drawn, the row with the focus kept. A table wider than the screen scrolls across in its box, which the keyboard reaches; `empty` in React, as `#empty` in Vue, for a Skeleton while the rows load; `data-size="sm"` in the kit for rows close together.
-
+- **DataTable**: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Rows selected with boxes (`selectable`), kept across pages and sent with a form (`name`). Rows from a server (`server`: a total, or a cursor), with `loading` and a `signal` for each query. Virtual scrolling (`virtual`): a hundred thousand rows in one box, only those in view drawn, the row with the focus kept. A table wider than the screen scrolls across in its box, which the keyboard reaches; `empty` in React, as `#empty` in Vue, for a Skeleton while the rows load; `data-size="sm"` in the kit for rows close together.
 - **Kit**: in light mode the text of success and warning, in tags and in alerts and toasts, is a little darker: on the tinted background of a tag it had less than the 4.5:1 contrast that the kit keeps. A test now checks every tag.
+- **Build your own kit**: a [guide](https://shapeon.onlibs.dev/guide/own-kit), step by step, for a company kit over this one or from its tokens.
+
+### How to update
+
+The old names of 0.2.1 are gone: each one is now only under its new name.
+
+| Component | Before | Now |
+|---|---|---|
+| DatePicker, DateRangePicker | `days`, `setDays(['2026-12-18'])` | `value`, `setValue('2026-12-18')`; a range: `setValue({ start, end })` |
+| PinInput | `clearValue()` | `clear()` |
+| FileUpload | `open()` | `openFilePicker()` |
+| MultiSelect | `removeValue(value)` | `remove(value)` |
 
 ## 0.2.2
 
@@ -10985,7 +10982,7 @@ A language of your own, written as a whole `Texts` object, needs one more word: 
 
 ### How to update
 
-Old names still work, and say once in development what they are now. They go in 0.3.
+Old names worked until 0.3.0, and said once in development what they are now.
 
 | Component | Before | Now |
 |---|---|---|
