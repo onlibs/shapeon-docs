@@ -7187,7 +7187,7 @@ Give `name`, and the form sends the files through a hidden `<input type="file">`
 | Tab | Moves to the Choose button, then to each Remove button. |
 | Enter, Space | On the Choose button, opens the browser's file picker. |
 
-The drop zone takes drops and mouse clicks, but is not a button itself: the Choose button inside it is the way for the keyboard and for screen readers, since a button inside a button is announced badly. Each Remove button is named with its file (`Remove photo.png`). The list of refused files is a live region: screen readers hear the reasons after each pick, also for the same file twice. A file dropped outside the zone does not make the browser open it.
+The drop zone takes drops and mouse clicks, but is not a button itself: the Choose button inside it is the way for the keyboard and for screen readers, since a button inside a button is announced badly. Each Remove button is named with its file (`Remove photo.png`). The list of refused files is a live region: screen readers hear the reasons after each pick, also for the same file twice. A file dropped on the list of files, or anywhere else in the component, is taken as on the zone; one dropped outside the component does not make the browser open it.
 
 ## Styling
 
@@ -11794,7 +11794,7 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | Dates as typed | A date keeps its shape and stays a real day while typed, in your own `format` |
 | 0.3 Table | [DataTable](https://shapeon.onlibs.dev/components/data-table) on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. A guide to [build your own kit](https://shapeon.onlibs.dev/guide/own-kit). |
 | 0.4 Review | The components the review found missing first: [Accordion](https://shapeon.onlibs.dev/components/accordion) and [Slider](https://shapeon.onlibs.dev/components/slider). Virtual lists in Select, Combobox and MultiSelect. A security review with fuzz tests, the [adapter contract](https://shapeon.onlibs.dev/guide/adapters), and an [MCP server](https://shapeon.onlibs.dev/guide/ai#an-mcp-server) for AI assistants. |
-| On npm | 0.4.1 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| On npm | 0.4.2 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -11841,6 +11841,13 @@ Source: https://shapeon.onlibs.dev/releases
 # Releases
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
+
+## 0.4.2
+
+- **Lists above a dialog**: in the kit, the lists of Select, MultiSelect and Combobox, the calendar of DatePicker, menus and tooltips open above a dialog. Under it, a click on an option hit the dialog's backdrop and closed the dialog. `--shapeon-popup-z-index` sets their layer, 10 above `--shapeon-dialog-z-index` by default.
+- **Drops on the list**: FileUpload takes a file dropped on its list of files, or anywhere else in the component, as on its zone. It was lost there.
+
+No change to the API: update when you like.
 
 ## 0.4.1
 
