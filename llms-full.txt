@@ -3524,6 +3524,31 @@ The list needs a height of its own, such as the `max-height` that the [kit](http
 <Select v-model="city" label="City" :items="cities" virtual />
 ```
 
+### Clearing the choice
+
+`clearable` shows a button that empties the select, while something is selected. It sits over the end of the trigger, before the chevron, and is named by `clearLabel` (default: the provider's texts, `Clear`). A click closes the list if it is open, and the focus goes back to the trigger. A disabled or read-only select shows no button, nor one inside a disabled `<fieldset>`.
+
+```tsx [React]
+<Select label="Status" items={statuses} placeholder="Any" clearable />
+```
+
+```vue [Vue]
+<Select label="Status" :items="statuses" placeholder="Any" clearable />
+```
+
+With the parts, put `SelectClearTrigger` next to the trigger in `SelectControl`: a button cannot be inside another.
+
+```vue
+<SelectRoot :items="statuses">
+  <SelectLabel>Status</SelectLabel>
+  <SelectControl>
+    <SelectTrigger />
+    <SelectClearTrigger />
+  </SelectControl>
+  <SelectContent />
+</SelectRoot>
+```
+
 ### In a form
 
 Give `name`, and the form sends the selected item's `value`. Nothing is sent while nothing is selected. `required` stops the form until something is selected, and the browser points at the select. A form reset returns to `defaultValue`.
@@ -3572,6 +3597,8 @@ While the list is open:
 
 The trigger is a `combobox` with the selected label as its value, and the list is a `listbox`. Disabled items are skipped.
 
+The clear button comes after the trigger in the tab order, as a plain button: Enter or Space on it empties the select and moves focus back to the trigger.
+
 ## Styling
 
 | Part | Element | States |
@@ -3580,6 +3607,8 @@ The trigger is a `combobox` with the selected label as its value, and the list i
 | `select-label` | `<label>` | `data-disabled`, `data-invalid`, `data-readonly`, `data-required` |
 | `select-trigger` | `<button>` | `data-state="open"` / `"closed"`, `data-placeholder-shown`, `data-disabled`, `data-invalid`, `data-readonly` |
 | `select-value` | `<span>` | `data-disabled`, `data-invalid`, `data-focus` |
+| `select-control` | `<div>` around the trigger and the clear button, with `clearable` | `data-state`, `data-focus`, `data-disabled`, `data-invalid` |
+| `select-clear-trigger` | `<button>` | `data-invalid`; `hidden` while nothing is selected, and in a disabled or read-only select |
 | `select-positioner` | `<div>` | |
 | `select-content` | `<div>` | `data-state` |
 | `select-item` | `<div>` | `data-highlighted`, `data-state="checked"` / `"unchecked"`, `data-disabled` |
@@ -3612,6 +3641,7 @@ A whole select in one element. ARIA attributes, `tabIndex`, `autoFocus` and focu
 | `hasMore` | `boolean` | More items can be loaded: when the list is scrolled near its end, or its last item is highlighted, the adapter's `onLoadMore` is called for the next page. |
 | `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
+| `clearLabel` | `string` | The name of the button that empties the choice. Default: the provider's texts, else `Clear`. |
 | `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `SelectContent` without children. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
@@ -3623,6 +3653,7 @@ A whole select in one element. ARIA attributes, `tabIndex`, `autoFocus` and focu
 | `api` | `UseSelectReturn<Item>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `placeholder` | `ReactNode` | Shown while nothing is selected. |
+| `clearable` | `boolean` | Shows a button that empties the choice, while something is selected. Its name is `clearLabel`. |
 | `renderItem` | `(item: Item) => ReactNode` | Content of an item. Default: its label. |
 | `renderLoading` | `() => ReactNode` | Shown in the list while more items load, such as your spinner. Default: `loadingLabel`. |
 
@@ -3652,12 +3683,14 @@ A whole select in one element. ARIA attributes, `tabindex`, `autofocus`, `@focus
 | `hasMore` | `boolean` | More items can be loaded: when the list is scrolled near its end, or its last item is highlighted, the adapter's `onLoadMore` is called for the next page. |
 | `placement` | `SelectPlacement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `clearLabel` | `string` | The name of the button that empties the choice. Default: the provider's texts, else `Clear`. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
 | `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `SelectContent` without children. |
 | `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… |
 | `api` | `UseSelectReturn<Item> \| SelectApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
 | `placeholder` | `string` | Shown while nothing is selected. |
+| `clearable` | `boolean` | Shows a button that empties the choice, while something is selected. Its name is `clearLabel`. |
 | `autofocus` | `boolean` | Focuses the trigger when the page opens. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
@@ -3684,6 +3717,7 @@ React:
 | `hasMore` | `boolean` | More items can be loaded: when the list is scrolled near its end, or its last item is highlighted, the adapter's `onLoadMore` is called for the next page. |
 | `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
+| `clearLabel` | `string` | The name of the button that empties the choice. Default: the provider's texts, else `Clear`. |
 | `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `SelectContent` without children. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
@@ -3718,6 +3752,7 @@ Vue:
 | `hasMore` | `boolean` | More items can be loaded: when the list is scrolled near its end, or its last item is highlighted, the adapter's `onLoadMore` is called for the next page. |
 | `placement` | `SelectPlacement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `clearLabel` | `string` | The name of the button that empties the choice. Default: the provider's texts, else `Clear`. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
 | `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `SelectContent` without children. |
 | `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… |
@@ -3743,6 +3778,34 @@ Not in Vue.
 React:
 
 The button that shows the value and opens the list.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SelectControl
+
+React:
+
+Holds `SelectTrigger` and `SelectClearTrigger`, so the button can sit over the trigger's end.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SelectClearTrigger
+
+React:
+
+The button that empties the choice and gives the focus back to the trigger. Hidden while nothing is selected, and in a disabled or read-only select. Put it next to the trigger, in `SelectControl`: a button cannot be inside another.
 
 | Prop | Type | Description |
 |---|---|---|
@@ -3845,6 +3908,8 @@ The select without components: spread the attributes on your own elements.
 | `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
 | `getTriggerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your trigger element. |
 | `getValueProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your value element. |
+| `getControlProps` (required) | `() => HTMLAttributes<HTMLElement>` | Holds the trigger and the clear button, so the button can sit over the trigger's end. |
+| `getClearTriggerProps` (required) | `() => HTMLAttributes<HTMLElement>` | The button that empties the choice, closes the list and gives the focus back to the trigger. Put it next to the trigger, not in it. Hidden while nothing is selected, and in a disabled or read-only select. |
 | `getPositionerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your positioner element. |
 | `getContentProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your content element. |
 | `loading` (required) | `boolean` | Whether more items are on their way (`loading`). |
@@ -3880,6 +3945,8 @@ The select without components: bind the attributes to your own elements with `v-
 | `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
 | `getTriggerProps` (required) | `() => HTMLAttributes` | Attributes for your trigger element. |
 | `getValueProps` (required) | `() => HTMLAttributes` | Attributes for your value element. |
+| `getControlProps` (required) | `() => HTMLAttributes` | Holds the trigger and the clear button, so the button can sit over the trigger's end. |
+| `getClearTriggerProps` (required) | `() => HTMLAttributes` | The button that empties the choice, closes the list and gives the focus back to the trigger. Put it next to the trigger, not in it. Hidden while nothing is selected, and in a disabled or read-only select. |
 | `getPositionerProps` (required) | `() => HTMLAttributes` | Attributes for your positioner element. |
 | `getContentProps` (required) | `() => HTMLAttributes` | Attributes for your content element. |
 | `loading` (required) | `boolean` | Whether more items are on their way (`loading`). |
@@ -4156,9 +4223,31 @@ The list needs a height of its own, such as the `max-height` that the [kit](http
 
 Esc, or focus leaving the input, puts the selected item's label back. Emptying the input clears the value (`null`). If your change handler refuses a pick, the old label stays.
 
+### Several values
+
+`multiple` makes the value a list. The picked items show as tags before the input, each with a button that takes it out, and the list stays open after a pick, with the input empty for the next search. A click on a picked item in the list takes it out again. Backspace in the empty input takes out the last tag. Search, results from a server and long lists work as with one value: a picked item stays a tag when the results leave it out.
+
+```tsx [React]
+const [towns, setTowns] = useState<number[]>([])
+
+<Combobox label="Towns" multiple items={cities} value={towns} onValueChange={setTowns} />
+```
+
+```vue [Vue]
+<script setup lang="ts">
+const towns = ref<number[]>([])
+</script>
+
+<template>
+  <Combobox v-model="towns" label="Towns" multiple :items="cities" />
+</template>
+```
+
+The change handler gets the list of values and `details.items`, the whole items. With the parts, put `ComboboxTags` before the input in `ComboboxControl`: it draws the tags with [`Tag`](https://shapeon.onlibs.dev/components/tag), and nothing without `multiple`. `renderTag` (React) or the `tag` slot (Vue) changes what a tag says. A disabled or read-only combobox shows its tags with no buttons.
+
 ### In a form
 
-Give `name`, and the form sends the selected item's `value` through a hidden input, not the text of the input. Nothing is sent while nothing is selected. A form reset returns to `defaultValue`, or to the first value of a controlled combobox.
+Give `name`, and the form sends the selected item's `value` through a hidden input, not the text of the input; with `multiple`, each value under the same name. Nothing is sent while nothing is selected. A form reset returns to `defaultValue`, or to the first value of a controlled combobox.
 
 ## Accessibility
 
@@ -4170,9 +4259,12 @@ Give `name`, and the form sends the selected item's `value` through a hidden inp
 | Home, End | In an open list, moves the highlight to the first or last item. |
 | Enter | Picks the highlighted item. |
 | Esc | Closes the list; the input shows the selected label again. |
+| Backspace | With `multiple`, in the empty input: takes out the last tag. |
 | Tab | Closes the list and moves on. |
 
 The input is a `combobox`, and the list a `listbox`. Screen readers hear how many results there are, or that there are none, once typing stops (`resultsLabel`, `emptyLabel`). The visible "no results" text is hidden from them, so it is not read twice. The button next to the input opens the list and is not a tab stop.
+
+With `multiple`, the list is `aria-multiselectable` and picked items are `aria-selected`. Each tag's button is a tab stop before the input, named "Remove" and the tag's words. When a tag goes, the focus moves to the next tag's button, or to the input after the last one.
 
 ## Styling
 
@@ -4182,6 +4274,7 @@ The input is a `combobox`, and the list a `listbox`. Screen readers hear how man
 | `combobox-label` | `<label>` | `data-disabled`, `data-invalid`, `data-readonly`, `data-required`, `data-focus` |
 | `combobox-control` | `<div>`, around the input and buttons | `data-state="open"` / `"closed"`, `data-focus`, `data-disabled`, `data-invalid` |
 | `combobox-input` | `<input>` | `data-state`, `data-invalid` |
+| `tag`, `tag-label`, `tag-remove` | the tags of `multiple`, in the control before the input (see [Tag](https://shapeon.onlibs.dev/components/tag#styling)) | |
 | `combobox-trigger` | `<button>` | `data-state`, `data-disabled`, `data-readonly`, `data-invalid` |
 | `combobox-clear-trigger` | `<button>` | `data-invalid` |
 | `combobox-positioner` | `<div>` | |
@@ -4203,16 +4296,17 @@ A whole combobox in one element. ARIA attributes, `tabIndex`, `autoFocus` and fo
 
 | Prop | Type | Description |
 |---|---|---|
-| `onValueChange` | `(value: Item["value"] \| null, details: { item: Item \| null; }) => void` | Called with the new value; `details.item` is the whole item, with your extra fields. Both are `null` when the value was cleared: the input emptied, or a form reset. |
+| `onValueChange` | `(value: ComboboxValue<Item, Multiple>, details: ComboboxChange<Item, Multiple>) => void` | Called with the new value; `details.item` is the whole item, with your extra fields. Both are `null` when the value was cleared: the input emptied, or a form reset. With `multiple`: the list of values, and `details.items`. |
 | `onOpenChange` | `(open: boolean) => void` | Called when the list opens or closes. |
 | `onSearchChange` | `(search: string, details: { signal: AbortSignal; }) => void` | Called with the text that the user types, and with `''` once typing is over: an item is picked, the list closes or focus leaves. For results from a server: load the items for the text, and set `filter={false}`. The signal ends when another text comes: stop the old request. |
 | `onLoadMore` | `(details: { signal: AbortSignal; }) => void` | Called for the next page while `hasMore`, when the list is scrolled near its end or its last item is highlighted; once per page. The signal ends with a new search. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
-| `value` | `Item["value"] \| null` | The selected value, `null` for none. Set it together with the change handler to control it. |
-| `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `multiple` | `Multiple` | Several values: the value is a list, the picked items show as tags before the input, and the list stays open after a pick. Backspace in the empty input takes out the last one. |
+| `value` | `ComboboxValue<Item, Multiple>` | The selected value: `null` for none, or a list with `multiple`. Set it together with the change handler to control it. |
+| `defaultValue` | `ComboboxValue<Item, Multiple>` | Selected at first, when `value` is not set. A form reset returns to it. |
 | `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
-| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input. Nothing is sent while nothing is selected. |
+| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input; with `multiple`, each value under the same name. Nothing is sent while nothing is selected. |
 | `placeholder` | `string` | Shown while the input is empty. |
 | `filter` | `false \| ((item: Item, search: string) => boolean)` | Which items the typed text finds. Default: those whose label has it, with no difference between capital and small letters, letters with and without marks, or `'` and `ʻ`. `false` shows every item, for results that the app looks up itself (on a server). |
 | `loading` | `boolean` | Results are on their way: the list tells screen readers, and the empty part stays hidden. |
@@ -4237,6 +4331,7 @@ A whole combobox in one element. ARIA attributes, `tabIndex`, `autoFocus` and fo
 | `as` | `"div"` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `renderItem` | `(item: Item) => ReactNode` | Content of an item. Default: its label. |
+| `renderTag` | `(item: Item) => ReactNode` | Content of a tag of `multiple`. Default: the item's label. |
 | `renderLoading` | `() => ReactNode` | Shown in the list while results load, such as your spinner. Default: `loadingLabel`. |
 
 Vue:
@@ -4245,21 +4340,22 @@ A whole combobox in one element. ARIA attributes, `tabindex`, `autofocus`, `@foc
 
 | Prop | Type | Description |
 |---|---|---|
-| `modelValue` | `Item["value"] \| null` | The selected value, for `v-model`. `null` for none. |
-| `onUpdate:modelValue` | `(value: Item["value"] \| null, details: { item: Item \| null; }) => void` | The second argument has the whole item, with your extra fields. |
+| `modelValue` | `ComboboxValue<Item, Multiple>` | The selected value, for `v-model`: `null` for none, or a list with `multiple`. |
+| `onUpdate:modelValue` | `(value: ComboboxValue<Item, Multiple>, details: ComboboxChange<Item, Multiple>) => void` | The second argument has the whole item, or the items with `multiple`, with your extra fields. |
 | `onUpdate:open` | `(open: boolean) => void` | For `v-model:open`. |
 | `onSearchChange` | `(search: string, details: { signal: AbortSignal; }) => void` | The text that the user types, and `''` once typing is over. For results from a server: load the items for the text, and set `:filter="false"`. The signal ends with the next text. |
 | `onLoadMore` | `(details: { signal: AbortSignal; }) => void` | The next page, while `has-more`, near the end of the list. The signal ends with a new search. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `filter` | `false \| ((item: Item, search: string) => boolean)` | Which items the typed text finds. Default: those whose label has it, with no difference between capital and small letters, letters with and without marks, or `'` and `ʻ`. `false` shows every item, for results that the app looks up itself (on a server). |
-| `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `defaultValue` | `ComboboxValue<Item, Multiple>` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `multiple` | `Multiple` | Several values: the value is a list, the picked items show as tags before the input, and the list stays open after a pick. Backspace in the empty input takes out the last one. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `placeholder` | `string` | Shown while the input is empty. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
 | `loading` | `boolean` | Results are on their way: the list tells screen readers, and the empty part stays hidden. |
-| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input. Nothing is sent while nothing is selected. |
+| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input; with `multiple`, each value under the same name. Nothing is sent while nothing is selected. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -4282,22 +4378,23 @@ A whole combobox in one element. ARIA attributes, `tabindex`, `autofocus`, `@foc
 
 ### ComboboxRoot
 
-Holds the state. Renders a `<div>`, with the hidden input that sends the value.
+Holds the state. Renders a `<div>`, with the hidden inputs that send the value.
 
 React:
 
 | Prop | Type | Description |
 |---|---|---|
-| `onValueChange` | `(value: Item["value"] \| null, details: { item: Item \| null; }) => void` | Called with the new value; `details.item` is the whole item, with your extra fields. Both are `null` when the value was cleared: the input emptied, or a form reset. |
+| `onValueChange` | `(value: ComboboxValue<Item, Multiple>, details: ComboboxChange<Item, Multiple>) => void` | Called with the new value; `details.item` is the whole item, with your extra fields. Both are `null` when the value was cleared: the input emptied, or a form reset. With `multiple`: the list of values, and `details.items`. |
 | `onOpenChange` | `(open: boolean) => void` | Called when the list opens or closes. |
 | `onSearchChange` | `(search: string, details: { signal: AbortSignal; }) => void` | Called with the text that the user types, and with `''` once typing is over: an item is picked, the list closes or focus leaves. For results from a server: load the items for the text, and set `filter={false}`. The signal ends when another text comes: stop the old request. |
 | `onLoadMore` | `(details: { signal: AbortSignal; }) => void` | Called for the next page while `hasMore`, when the list is scrolled near its end or its last item is highlighted; once per page. The signal ends with a new search. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
-| `value` | `Item["value"] \| null` | The selected value, `null` for none. Set it together with the change handler to control it. |
-| `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `multiple` | `Multiple` | Several values: the value is a list, the picked items show as tags before the input, and the list stays open after a pick. Backspace in the empty input takes out the last one. |
+| `value` | `ComboboxValue<Item, Multiple>` | The selected value: `null` for none, or a list with `multiple`. Set it together with the change handler to control it. |
+| `defaultValue` | `ComboboxValue<Item, Multiple>` | Selected at first, when `value` is not set. A form reset returns to it. |
 | `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
-| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input. Nothing is sent while nothing is selected. |
+| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input; with `multiple`, each value under the same name. Nothing is sent while nothing is selected. |
 | `placeholder` | `string` | Shown while the input is empty. |
 | `filter` | `false \| ((item: Item, search: string) => boolean)` | Which items the typed text finds. Default: those whose label has it, with no difference between capital and small letters, letters with and without marks, or `'` and `ʻ`. `false` shows every item, for results that the app looks up itself (on a server). |
 | `loading` | `boolean` | Results are on their way: the list tells screen readers, and the empty part stays hidden. |
@@ -4325,21 +4422,22 @@ Vue:
 
 | Prop | Type | Description |
 |---|---|---|
-| `modelValue` | `Item["value"] \| null` | The selected value, for `v-model`. `null` for none. |
-| `onUpdate:modelValue` | `(value: Item["value"] \| null, details: { item: Item \| null; }) => void` | The second argument has the whole item, with your extra fields. |
+| `modelValue` | `ComboboxValue<Item, Multiple>` | The selected value, for `v-model`: `null` for none, or a list with `multiple`. |
+| `onUpdate:modelValue` | `(value: ComboboxValue<Item, Multiple>, details: ComboboxChange<Item, Multiple>) => void` | The second argument has the whole item, or the items with `multiple`, with your extra fields. |
 | `onUpdate:open` | `(open: boolean) => void` | For `v-model:open`. |
 | `onSearchChange` | `(search: string, details: { signal: AbortSignal; }) => void` | The text that the user types, and `''` once typing is over. For results from a server: load the items for the text, and set `:filter="false"`. The signal ends with the next text. |
 | `onLoadMore` | `(details: { signal: AbortSignal; }) => void` | The next page, while `has-more`, near the end of the list. The signal ends with a new search. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `filter` | `false \| ((item: Item, search: string) => boolean)` | Which items the typed text finds. Default: those whose label has it, with no difference between capital and small letters, letters with and without marks, or `'` and `ʻ`. `false` shows every item, for results that the app looks up itself (on a server). |
-| `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `defaultValue` | `ComboboxValue<Item, Multiple>` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `multiple` | `Multiple` | Several values: the value is a list, the picked items show as tags before the input, and the list stays open after a pick. Backspace in the empty input takes out the last one. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `placeholder` | `string` | Shown while the input is empty. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
 | `loading` | `boolean` | Results are on their way: the list tells screen readers, and the empty part stays hidden. |
-| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input. Nothing is sent while nothing is selected. |
+| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input; with `multiple`, each value under the same name. Nothing is sent while nothing is selected. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -4385,6 +4483,20 @@ Around the input and its buttons. The list lines up with it.
 Vue:
 
 Not in Vue.
+
+### ComboboxTags
+
+With `multiple`: a tag for each selected item, before the input in `ComboboxControl`, each with a button that takes it out (none while disabled or read-only). Without `multiple`, nothing.
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `render` | `(item: Item) => ReactNode` | Content of a tag. Default: the item's label. |
+
+Vue:
+
+No props of its own: it takes the attributes of its element.
 
 ### ComboboxInput
 
@@ -4513,8 +4625,13 @@ The combobox without components: spread the attributes on your own elements.
 | `setOpen` (required) | `(open: boolean) => void` | Opens or closes the list. |
 | `value` (required) | `Item["value"] \| null` | The selected value, `null` for none. |
 | `item` (required) | `Item \| null` | The selected item, with your extra fields. |
-| `setValue` (required) | `(value: Item["value"] \| null) => void` | Selects a value, as a pick in the list would: the change handler is called. |
-| `clear` (required) | `() => void` | Empties the choice and the text: the change handler is called with `null`. |
+| `setValue` (required) | `(value: Item["value"] \| null) => void` | Without `multiple`: selects a value, as a pick in the list would. The change handler is called. |
+| `clear` (required) | `() => void` | Empties the choice and the text: the change handler is called with `null`, or `[]`. |
+| `values` (required) | `Item["value"][]` | The selected values: with `multiple` all of them, else the one or none. |
+| `selected` (required) | `Item[]` | Their items, for the tags of `multiple`, with your extra fields. |
+| `removeValue` (required) | `(value: Item["value"]) => void` | With `multiple`: takes one value out, as its tag's remove button does. |
+| `multiple` (required) | `boolean` | Whether several values can be chosen (`multiple`). |
+| `editable` (required) | `boolean` | Whether the values can be changed now: not disabled, nor read-only. |
 | `text` (required) | `string` | The text in the input: what is typed, or the label of the selected item. |
 | `matches` (required) | `readonly Item[]` | The items that match the typed text, to render in the list. All of them before typing. |
 | `empty` (required) | `boolean` | Whether no item matches, and none is loading: the empty part shows. |
@@ -4540,7 +4657,7 @@ The combobox without components: spread the attributes on your own elements.
 | `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | Attributes for your item-indicator element. |
 | `getEmptyProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your empty element. |
 | `getLoadingProps` (required) | `() => HTMLAttributes<HTMLElement>` | Shown while results load: your spinner goes in it. Screen readers hear `loadingLabel` instead. |
-| `getHiddenInputProps` (required) | `() => HTMLAttributes<HTMLElement>` | Sends the value with a form. Render it inside the root. |
+| `getHiddenInputProps` (required) | `(value?: Item["value"] \| undefined) => HTMLAttributes<HTMLElement>` | Sends the value with a form. Render it inside the root. With `multiple`, render one for each of `values`, given as the argument. |
 
 Vue:
 
@@ -4552,8 +4669,13 @@ The combobox without components: bind the attributes to your own elements with `
 | `setOpen` (required) | `(open: boolean) => void` | Opens or closes the list. |
 | `value` (required) | `Item["value"] \| null` | The selected value, `null` for none. |
 | `item` (required) | `Item \| null` | The selected item, with your extra fields. |
-| `setValue` (required) | `(value: Item["value"] \| null) => void` | Selects a value, as a pick in the list would: the change handler is called. |
-| `clear` (required) | `() => void` | Empties the choice and the text: the change handler is called with `null`. |
+| `setValue` (required) | `(value: Item["value"] \| null) => void` | Without `multiple`: selects a value, as a pick in the list would. The change handler is called. |
+| `clear` (required) | `() => void` | Empties the choice and the text: the change handler is called with `null`, or `[]`. |
+| `values` (required) | `Item["value"][]` | The selected values: with `multiple` all of them, else the one or none. |
+| `selected` (required) | `Item[]` | Their items, for the tags of `multiple`, with your extra fields. |
+| `removeValue` (required) | `(value: Item["value"]) => void` | With `multiple`: takes one value out, as its tag's remove button does. |
+| `multiple` (required) | `boolean` | Whether several values can be chosen (`multiple`). |
+| `editable` (required) | `boolean` | Whether the values can be changed now: not disabled, nor read-only. |
 | `text` (required) | `string` | The text in the input: what is typed, or the label of the selected item. |
 | `matches` (required) | `readonly Item[]` | The items that match the typed text, to render in the list. All of them before typing. |
 | `empty` (required) | `boolean` | Whether no item matches, and none is loading: the empty part shows. |
@@ -4579,7 +4701,7 @@ The combobox without components: bind the attributes to your own elements with `
 | `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item-indicator element. |
 | `getEmptyProps` (required) | `() => HTMLAttributes` | Attributes for your empty element. |
 | `getLoadingProps` (required) | `() => HTMLAttributes` | Shown while results load: your spinner goes in it. Screen readers hear `loadingLabel` instead. |
-| `getHiddenInputProps` (required) | `() => HTMLAttributes` | Sends the value with a form. Render it inside the root. |
+| `getHiddenInputProps` (required) | `(value?: Item["value"] \| undefined) => HTMLAttributes` | Sends the value with a form. Render it inside the root. With `multiple`, render one for each of `values`, given as the argument. |
 
 ---
 
@@ -5152,7 +5274,8 @@ import { ShapeonProvider, uz } from '@shapeon/vue/texts'
 
 Typed text is read when focus leaves the input or on Enter: the day, month and four-digit year in the order of `locale`, or an ISO date. Read strictly, nothing is guessed:
 
-- a real day becomes the value, moved inside `min` and `max`;
+- a real day becomes the value;
+- a real day that cannot be chosen (before `min`, after `max`, or unavailable) is not taken, nor moved to the nearest one that can be: its text stays, the input is marked `aria-invalid`, and the form does not go until the text is mended, with the reason from the texts (`This day cannot be chosen`). Typing again, a pick in the calendar or a new value from the app takes the mark off;
 - an empty input makes the value `null`;
 - a day that does not exist (`02/31/2026`), a part of a date (`12/18`) or other text puts back the text of the old value.
 
@@ -5189,6 +5312,16 @@ A format without its three parts is no format: development says so in the consol
 ### A range
 
 `DateRangePicker` has two inputs, and a value `{ start, end }` or `null`. The first click in the calendar is the start, the second the end; an end before the start swaps them. A range closed with only its start chosen leaves the value as it was: half a range is never sent. The form gets the days under `startName` and `endName`.
+
+`maxDays` is the longest range, with both ends counted: `7` lets a week be chosen. Once the first day is picked in the calendar, the days a week or more away from it cannot be the end. A longer typed range is not taken, as a day that cannot be chosen: its text stays, marked, with the reason (`The range can be 7 days at most`). It limits what the user picks; a value from the app is not checked.
+
+```tsx [React]
+<DateRangePicker label="Report" maxDays={31} />
+```
+
+```vue [Vue]
+<DateRangePicker label="Report" :max-days="31" />
+```
 
 React:
 
@@ -5332,7 +5465,7 @@ The days are a `grid`, each cell named with its whole date. The two inputs of a 
 | `date-picker-root` | `<div>` | `data-state="open"` / `"closed"`, `data-empty`, `data-disabled`, `data-readonly` |
 | `date-picker-label` | `<label>` | `data-state`, `data-disabled`, `data-readonly`, `data-invalid` |
 | `date-picker-control` | `<div>`, around the inputs and the button | `data-placeholder-shown`, `data-disabled`, `data-invalid` |
-| `date-picker-input` | `<input>` | `data-state`, `data-placeholder-shown`, `data-invalid` |
+| `date-picker-input` | `<input>` | `data-state`, `data-placeholder-shown`, `data-invalid`; `aria-invalid` while its typed day is not taken |
 | `date-picker-trigger` | `<button>` | `data-state`, `data-placement`, `data-disabled`, `data-invalid` |
 | `date-picker-clear-trigger` | `<button>` | `data-disabled` |
 | `date-picker-positioner` | `<div>` | |
@@ -5454,6 +5587,7 @@ Holds the state of a range. The parts of DatePicker work inside it.
 | `endName` | `string` | Sends the last day with the form under this name. |
 | `startLabel` | `string` | The name of the input of the first day. Default: the provider's texts, else `Start date`. |
 | `endLabel` | `string` | The name of the input of the last day. Default: the provider's texts, else `End date`. |
+| `maxDays` | `number` | The longest range, in days with both ends counted: 7 lets a week be chosen. Once the first day is chosen in the calendar, the days farther from it cannot be; a longer typed range is not taken. The app's own value is not checked. |
 | `open` | `boolean` | Whether the calendar is open. Set it together with `onOpenChange` to control it. |
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
 | `min` | `string` | The first day that can be chosen, as `2026-01-31`. |
@@ -5672,6 +5806,7 @@ A whole date range picker in one element: a label, two inputs, a button and the 
 | `endName` | `string` | Sends the last day with the form under this name. |
 | `startLabel` | `string` | The name of the input of the first day. Default: the provider's texts, else `Start date`. |
 | `endLabel` | `string` | The name of the input of the last day. Default: the provider's texts, else `End date`. |
+| `maxDays` | `number` | The longest range, in days with both ends counted: 7 lets a week be chosen. Once the first day is chosen in the calendar, the days farther from it cannot be; a longer typed range is not taken. The app's own value is not checked. |
 | `open` | `boolean` | Whether the calendar is open. Set it together with `onOpenChange` to control it. |
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
 | `min` | `string` | The first day that can be chosen, as `2026-01-31`. |
@@ -11514,13 +11649,35 @@ import { Tag } from '@shapeon/vue/tag'
 
 ## When to use
 
-Use `Tag` for a word or two that describe something next to them. It has no behaviour: it is only a look. To take tags out or add them while typing, a tags input will come after 1.0.
+Use `Tag` for a word or two that describe something next to them, such as a status, or a filter that is on. With `onRemove` it gets a button that takes it out; to add tags while typing, a tags input will come after 1.0.
 
 ## Examples
 
 ### Colours
 
 `type` is `accent`, `info`, `success`, `warning` or `error`, and your CSS sees it as `data-type`. Without it, the tag is grey.
+
+### Removable
+
+`onRemove` (`@remove` in Vue) adds a button with a cross at the end of the tag, and is called when it is pressed: take the tag out of your list there. The button is named by `removeLabel` (default: the provider's texts, `Remove`) followed by the tag's words, so a screen reader says "Remove Toshkent".
+
+```tsx [React]
+{filters.map((filter) => (
+  <Tag key={filter} onRemove={() => setFilters(filters.filter((f) => f !== filter))}>
+    {filter}
+  </Tag>
+))}
+```
+
+```vue [Vue]
+<Tag v-for="filter in filters" :key="filter" @remove="filters = filters.filter((f) => f !== filter)">
+  {{ filter }}
+</Tag>
+```
+
+When the tag is gone, the focus moves to the remove button of the next tag in the same parent, or of the one before, so a keyboard user can go on taking tags out. That works when you take it out after a request to a server too, for up to 10 seconds. If the tag stays, the focus stays too.
+
+The button can be pressed again while your request is on its way: if `onRemove` sends one, ignore a second call for the same tag. A click on the button also reaches the tag's own click handler, as any click inside it does.
 
 ## Accessibility
 
@@ -11531,6 +11688,8 @@ A colour means nothing to a screen reader, and some people do not see it: let th
 | Part | Element | States |
 |---|---|---|
 | `tag` | `<span>` | `data-type` |
+| `tag-label` | `<span>` around the words, with `onRemove` | |
+| `tag-remove` | `<button>`, with `onRemove`; draws a cross while empty | |
 
 ## API
 
@@ -11543,6 +11702,8 @@ A label in a line of text. Its colour is a look, not a meaning for screen reader
 | Prop | Type | Description |
 |---|---|---|
 | `type` | `TagType` | What it says: `accent`, `info`, `success`, `warning` or `error`. Without it, grey. |
+| `onRemove` | `() => void` | Shows a button that takes the tag out: called when it is pressed. Take the tag out of your list here; the focus then moves on to the next tag's button. |
+| `removeLabel` | `string` | The name of the remove button, before the tag's words. Default: the provider's texts, else `Remove`. |
 | `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 
 Vue:
@@ -11794,7 +11955,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | Dates as typed | A date keeps its shape and stays a real day while typed, in your own `format` |
 | 0.3 Table | [DataTable](https://shapeon.onlibs.dev/components/data-table) on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. A guide to [build your own kit](https://shapeon.onlibs.dev/guide/own-kit). |
 | 0.4 Review | The components the review found missing first: [Accordion](https://shapeon.onlibs.dev/components/accordion) and [Slider](https://shapeon.onlibs.dev/components/slider). Virtual lists in Select, Combobox and MultiSelect. A security review with fuzz tests, the [adapter contract](https://shapeon.onlibs.dev/guide/adapters), and an [MCP server](https://shapeon.onlibs.dev/guide/ai#an-mcp-server) for AI assistants. |
-| On npm | 0.4.2 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| 0.5 The first app | What an app that used the kit every day asked for: a [Select](https://shapeon.onlibs.dev/components/select#clearing-the-choice) that clears, [tags](https://shapeon.onlibs.dev/components/tag#removable) that go, several values in a [Combobox](https://shapeon.onlibs.dev/components/combobox#several-values), a range of so many days, and typed days that cannot be chosen kept and marked. |
+| On npm | 0.5.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -11802,7 +11964,8 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| The rest of the review | Popover, Drawer, TimeInput and SegmentedControl: which of them come before the release candidate. |
+| 0.6 | Popover, Drawer, PasswordInput and Steps: for the admin pages and the checkout of the first app. |
+| 0.7 | RatingGroup, Carousel, ToggleGroup, TimeInput, CascadeSelect and Timer: for a shop, and for forms of places and codes sent by SMS. |
 | Checks by hand | VoiceOver and NVDA on every component. |
 | Release candidate | The API as it will be in 1.0, used every day in real apps. |
 
@@ -11812,7 +11975,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 |---|---|
 | More frameworks | Adapters on the adapter contract, first plain JavaScript (for pages from a server, such as Laravel Blade, with or without Alpine.js), then others such as Svelte, Solid and Angular. The core already runs without a framework, so a new adapter does not change it. |
 | 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
-| After 1.0 | The components that the review finds missing come in minor versions, 1.1, 1.2 and on: each one adds, and nothing breaks. |
+| After 1.0 | The components that the review finds missing come in minor versions, 1.1, 1.2 and on: each one adds, and nothing breaks. In view now: TreeView, TagsInput, NavigationMenu, HoverCard, Clipboard, ColorPicker, SignaturePad, ImageCropper, Tour, QrCode and Editable. |
 | Figma kit | A Figma file with the same tokens and components as the kit, so that design and code speak one language. A plugin builds it from the kit's tokens: variables with light and dark modes, text styles, and each component with its variants and states. When a token changes, the plugin runs again and updates the file. It comes out free in the Figma Community, in a version after 1.0; which one is not set yet. |
 
 ## Before 1.0
@@ -11832,7 +11995,7 @@ After 1.0, code that works keeps working until the next major version.
 
 ## Not planned
 
-Charts, a text editor ([Writeon](https://writeon.onlibs.dev) is one), maps, carousels, icon sets and form validation are outside Shapeon.
+Charts, a text editor ([Writeon](https://writeon.onlibs.dev) is one), maps, icon sets and form validation are outside Shapeon.
 
 ---
 
@@ -11841,6 +12004,21 @@ Source: https://shapeon.onlibs.dev/releases
 # Releases
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
+
+## 0.5.0
+
+The asks of the first app that used the kit every day.
+
+- **Select clears**: `clearable` shows a button over the end of the trigger that empties the choice, and gives the focus back to the trigger. A disabled or read-only select shows none. With the parts, `SelectControl` holds `SelectTrigger` and `SelectClearTrigger`.
+- **Tags that go**: `onRemove` (`@remove` in Vue) gives a [Tag](https://shapeon.onlibs.dev/components/tag) a button that takes it out, named with its words ("Remove Toshkent"). When the tag is gone, now or after a request to a server, the focus moves on to the next tag.
+- **Several values in a Combobox**: `multiple` makes the value a list. The picked items show as tags before the input; the list stays open after a pick; Backspace in the empty input takes out the last one. Search, results from a server and long lists work as with one value, and a picked item stays a tag when the results leave it out.
+- **A range of so many days**: DateRangePicker takes `maxDays`. Once the first day is picked, the days too far from it cannot be the end, and a longer typed range is not taken.
+- **Typed days that cannot be chosen**: a typed day before `min`, after `max` or unavailable is no longer moved to the nearest one that can be, nor dropped. Its text stays, the input is marked invalid, and the form does not go until it is mended, with the reason in the language of the texts.
+
+To update:
+
+- A whole `Texts` of your own needs four new words: `select.clear`, `tag.remove`, `datePicker.unavailable` and `datePicker.tooLong`. Words given with `withTexts` or a provider's `texts` need nothing.
+- A typed day outside `min` and `max` was moved inside them; now it stays and is invalid. Code or tests that counted on the move need the day inside.
 
 ## 0.4.2
 
