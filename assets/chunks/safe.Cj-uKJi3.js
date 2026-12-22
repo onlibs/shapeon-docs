@@ -1,0 +1,1 @@
+const a=s=>s.length>4096?s.slice(0,4096):s,e=/^(javascript|vbscript|data|blob|filesystem):/i;function c(s){if(typeof s!="string"||s==="")return;const t=s.replace(/[\u0000- \u007f-\u009f]/g,"");return e.test(t)?void 0:s}export{a as c,c as s};

@@ -15,8 +15,10 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [Build your own kit](https://shapeon.onlibs.dev/guide/own-kit): Make a kit of your own for Shapeon, step by step. The package, the tokens, one component written from the start, dark mode and themes, using it in React, Vue and Tailwind, publishing it privately, and keeping it up with Shapeon.
 - [Texts and languages](https://shapeon.onlibs.dev/guide/texts): Put every component in Uzbek, Russian or your own words from one place. Dates, numbers and sizes follow the language, the same in every browser and on the server.
 - [Server rendering](https://shapeon.onlibs.dev/guide/ssr): Shapeon in Next.js server components and in Nuxt - what renders on the server, and where a client component is needed.
+- [Write an adapter](https://shapeon.onlibs.dev/guide/adapters): Write an adapter of Shapeon for a framework of your own, on the functions of @shapeon/core, and prove it with the same browser tests as React and Vue.
 - [Accessibility](https://shapeon.onlibs.dev/guide/accessibility): What Shapeon does for keyboard and screen reader users, what you still have to do, and how it is tested.
 - [Working with AI](https://shapeon.onlibs.dev/guide/ai): Docs for AI coding assistants - llms.txt and llms-full.txt, built from the same sources as these pages.
+- [Update from 0.x](https://shapeon.onlibs.dev/guide/migrate): Update from an earlier 0.x version of Shapeon to the newest, and on to 1.0 - every name that changed, with the old and the new code side by side.
 
 ## Components
 
@@ -34,6 +36,7 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [MultiSelect](https://shapeon.onlibs.dev/components/multi-select): Choose several items from a list. Sends every selected value under one name, keeps them in the order of the items, and stays open while you pick.
 - [DatePicker](https://shapeon.onlibs.dev/components/date-picker): Choose a day, or a range of days, by typing it or from a calendar. The value and the form get ISO dates, the same day in every time zone; the text on screen follows the locale.
 - [NumberInput](https://shapeon.onlibs.dev/components/number-input): A number, or null when empty. Limits, steps and Intl formatting such as currency; the form gets the plain number, whatever the screen shows.
+- [Slider](https://shapeon.onlibs.dev/components/slider): A number, or a range of numbers, chosen by dragging a thumb or with the keys. Works in a Field and in a form, writes numbers in the language of the texts, and draws on the server where its thumbs belong.
 - [MaskInput](https://shapeon.onlibs.dev/components/mask-input): Text in a fixed shape, such as a phone or a card number. The value and the form get only the typed characters; an unfinished mask stops the form.
 - [PinInput](https://shapeon.onlibs.dev/components/pin-input): A code in boxes, such as one from an SMS. SMS autofill, paste of the whole code, auto submit, and the form gets the whole code.
 - [FileUpload](https://shapeon.onlibs.dev/components/file-upload): Take files dropped on a zone or picked with the browser's file picker. Limits by kind, number and size with a reason for each refused file, and the files go with the form.
@@ -43,6 +46,7 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [Tooltip](https://shapeon.onlibs.dev/components/tooltip): A short hint in plain text on hover and focus. The simple form is the element itself, so it works in server components.
 - [Toast](https://shapeon.onlibs.dev/components/toast): A short message from anywhere in the app, in one line. Waits while hovered or focused, queues past five, and reaches keyboard users with Alt+T.
 - [Alert](https://shapeon.onlibs.dev/components/alert): A message that stays in the page. Screen readers say it when it appears; errors and warnings at once.
+- [Accordion](https://shapeon.onlibs.dev/components/accordion): Sections that open and close under their headings, one at a time or several. Each trigger stands in a heading, arrow keys move between them, and only open content is drawn unless keepMounted.
 - [Tabs](https://shapeon.onlibs.dev/components/tabs): Panels of one page, one at a time. Arrow keys move between tabs, only the open panel is drawn unless keepMounted, and a missing tab falls back to the first.
 - [Pagination](https://shapeon.onlibs.dev/components/pagination): Pages of a long list. Buttons that stay in place, no ellipsis for a single page, and links for search engines with href.
 - [Breadcrumbs](https://shapeon.onlibs.dev/components/breadcrumbs): Where the page is in the site. The last step is the open page, steps without an address are text, and the separators are hidden from screen readers.

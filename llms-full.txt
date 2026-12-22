@@ -1533,6 +1533,85 @@ const cities = [
 
 ---
 
+Source: https://shapeon.onlibs.dev/guide/adapters
+
+# Write an adapter
+
+`@shapeon/react` and `@shapeon/vue` are adapters: they hold the state of a component in their framework and put the attributes that `@shapeon/core` gives on their elements. The core has no framework, so an adapter for another one (Svelte, Solid, Angular, plain JavaScript in a page from a server) needs the same few functions, and nothing else of React or Vue.
+
+These functions are the **adapter contract**. They are public API and follow the same [versioning](https://github.com/onlibs/shapeon/blob/main/VERSIONING.md) as the components: from 1.0, an adapter that works keeps working until the next major version.
+
+## What a component gives an adapter
+
+For each component, `@shapeon/core` exports a set of the same shape. Select:
+
+| Export | What it is |
+|---|---|
+| `selectOptionKeys` | Every option of the component, as keys: an adapter splits its props into the component's options and the attributes for the element. |
+| `selectMachine` | The state machine (Zag.js), for the adapter's runner of machines. |
+| `selectMachineProps(id, options, …)` | The options in the shape the machine takes, with the handlers the adapter calls back. |
+| `connectSelect(service, normalize, …)` | The API of one render: the state (`open`, `value`, `item`…), the actions (`setValue`, `clear`, `focus`…) and a `get…Props()` for every part. |
+
+A part's attributes carry the ARIA roles and states, the event handlers, the ids that tie parts together and `data-shapeon="select-trigger"`, by which the [kit](https://shapeon.onlibs.dev/guide/kit) and your CSS find it.
+
+Components with no machine of their own (Avatar, Breadcrumbs, Pagination, Progress, NumberInput, MaskInput, DataTable, Field, CheckboxGroup, Toast) export the option keys and a `connect…` function that takes the state the adapter keeps. Each `connect…` function says in its types what it needs.
+
+## The pieces around them
+
+| Export | What it is for |
+|---|---|
+| `Normalize` | How the framework names attributes and events (`onClick` or `onclick`, `htmlFor` or `for`, `style` as an object or a string). Zag's `normalizeProps` of your framework is one. |
+| `en`, `uz`, `ru`, `withTexts` | The words of every component. The adapter passes the group of the component (`texts.select`) to `connect…`; see [texts and languages](https://shapeon.onlibs.dev/guide/texts). |
+| `FieldControl` | What a [Field](https://shapeon.onlibs.dev/components/field) tells the control inside it: the ids of its label and description, `invalid`, `required`, `disabled`. |
+| `positionerStyle`, `placed` | The place of a popup and whether it has one yet, for a list that should not flash at the corner of the page. |
+| `createMoreLoader` | Asks the app for the next page of a long list, once per page, and ends a request that is no longer needed. |
+
+## A component in plain JavaScript
+
+The whole adapter of a Switch, with Zag's runner for plain DOM:
+
+```ts
+import { connectSwitch, switchMachine, switchMachineProps } from '@shapeon/core'
+import { normalizeProps, spreadProps, VanillaMachine } from '@zag-js/vanilla'
+
+export function mountSwitch(root: HTMLElement, options: { label: string; name?: string }) {
+  root.innerHTML = '<label><input /><span data-control><span data-thumb></span></span><span data-label></span></label>'
+  const machine = new VanillaMachine(
+    switchMachine,
+    switchMachineProps('switch-1', { name: options.name }, (checked) => console.log(checked), undefined),
+  )
+  const api = () => connectSwitch(machine.service, normalizeProps, undefined)
+  const render = () => {
+    const now = api()
+    spreadProps(root.querySelector('label')!, now.getRootProps())
+    spreadProps(root.querySelector('input')!, now.getInputProps())
+    spreadProps(root.querySelector('[data-control]')!, now.getControlProps())
+    spreadProps(root.querySelector('[data-thumb]')!, now.getThumbProps())
+    spreadProps(root.querySelector('[data-label]')!, now.getLabelProps())
+  }
+  root.querySelector('[data-label]')!.textContent = options.label
+  machine.subscribe(render)
+  machine.start()
+  render()
+  return () => machine.stop()
+}
+```
+
+An adapter for a framework does the same with the framework's own tools: its runner of Zag machines (`@zag-js/react`, `@zag-js/vue`, `@zag-js/svelte`, `@zag-js/solid`), its `normalizeProps`, and its way to render the parts. The React and Vue adapters in this repository are the full examples: `packages/react/src` and `packages/vue/src`, one file per component.
+
+## Prove it with the same tests
+
+The browser tests of Shapeon do not know React or Vue. Each test opens a page and finds the components by their roles and labels, as a user would; the page of each adapter (`playground/react.html`, `playground/vue.html`) shows the same sections, with the same labels, and every test runs on each page in Chromium, Firefox and WebKit.
+
+An adapter of your own proves itself the same way:
+
+1. Make its page, `playground/<name>.html`, with the sections of the other two: the same components, labels and test ids (`playground/src/react/app.tsx` is the reference).
+2. Run the tests on it: `SHAPEON_ADAPTERS=<name> pnpm --filter playground exec playwright test`, or with React and Vue beside it: `SHAPEON_ADAPTERS=react,vue,<name>`.
+
+What passes for React and Vue passes for yours: the keyboard, focus, forms, popups, texts, dates and numbers, in three browsers. One test compares the DOM of React and Vue with each other, state by state (`parity.spec.ts`); it runs for those two only.
+
+---
+
 Source: https://shapeon.onlibs.dev/guide/accessibility
 
 # Accessibility
@@ -1583,9 +1662,62 @@ Give the assistant the address of `llms-full.txt`, or add it to its context, and
 
 > Use Shapeon (`@shapeon/react`) for UI components. Read https://shapeon.onlibs.dev/llms-full.txt first. Import each component from its own entry point, such as `@shapeon/react/select`. Give every control a `name` so the form sends it, and a `label` or a `Field`.
 
-## Coming later
+## An MCP server
 
-An MCP server (`@shapeon/mcp`) that answers questions about components, props and examples is planned before 1.0. See the [roadmap](https://shapeon.onlibs.dev/roadmap).
+`@shapeon/mcp` answers an assistant from the docs of its own version, without the network: it carries the same `llms-full.txt`, cut into pages and sections. An assistant that speaks [MCP](https://modelcontextprotocol.io) asks it as it works, instead of reading the whole file.
+
+| Tool | What it gives |
+|---|---|
+| `shapeon_pages` | Every page: the guide and each component, with its path. |
+| `shapeon_page` | One page as Markdown, such as `select` or `guide/forms`; with `framework: "react"` or `"vue"`, only the examples of that one. |
+| `shapeon_search` | The sections that answer a few words best, such as `required select in a form`. |
+
+Claude Code:
+
+```sh
+claude mcp add shapeon -- npx -y @shapeon/mcp
+```
+
+Any other assistant that takes MCP servers (Cursor, VS Code, Windsurf…), in its settings:
+
+```json
+{
+  "mcpServers": {
+    "shapeon": { "command": "npx", "args": ["-y", "@shapeon/mcp"] }
+  }
+}
+```
+
+The server reads only the docs it carries and sends nothing anywhere.
+
+---
+
+Source: https://shapeon.onlibs.dev/guide/migrate
+
+# Update from 0.x
+
+Each version of 0.x says what changed in [releases](https://shapeon.onlibs.dev/releases). This page has all of it in one place, for code written against any 0.x version.
+
+## The way to update
+
+1. Change the names that are already gone, as the table below says: TypeScript names each one when you update.
+2. Update to the newest 0.x version.
+3. Open the app in development and read the console: a name that changed in a recent version still works, and says once what it is now (``[shapeon] `prevLabel` is now `previousLabel` ``). Change each one, until the console is quiet.
+4. Then 1.0 changes nothing that your code uses: the names that still work under an old name lose it, and nothing else.
+
+## Names that changed
+
+| Component | Before | Now | The old name |
+|---|---|---|---|
+| DatePicker, DateRangePicker | `days`, `setDays(['2026-12-18'])` | `value`, `setValue('2026-12-18')`; a range: `setValue({ start, end })` | Gone in 0.3.0 |
+| PinInput | `clearValue()` | `clear()` | Gone in 0.3.0 |
+| FileUpload | `open()` | `openFilePicker()`: `open` is whether a popup is open, in the others | Gone in 0.3.0 |
+| MultiSelect | `removeValue(value)` | `remove(value)` | Gone in 0.3.0 |
+| DatePicker, DateRangePicker | `prevLabel` | `previousLabel`, as in Pagination | Works, and goes in 1.0 |
+
+## Words of your own
+
+A language written as a whole `Texts` object, not put over `en`, `uz` or `ru`, needs every word of the version: TypeScript names the ones that are missing. Since 0.2.2 that includes `emptyState: { title: '…' }`. Words put over a language with `withTexts` or `ShapeonProvider` need nothing.
 
 ---
 
@@ -1612,6 +1744,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [MultiSelect](https://shapeon.onlibs.dev/components/multi-select) | `multi-select` | Several choices from a list. |
 | [DatePicker](https://shapeon.onlibs.dev/components/date-picker) | `date-picker` | A day or a range of days, typed or from a calendar. |
 | [NumberInput](https://shapeon.onlibs.dev/components/number-input) | `number-input` | A number, with limits and formatting. |
+| [Slider](https://shapeon.onlibs.dev/components/slider) | `slider` | A number or a range, dragged along a track. |
 | [MaskInput](https://shapeon.onlibs.dev/components/mask-input) | `mask-input` | Text in a fixed shape: a phone, a card. |
 | [PinInput](https://shapeon.onlibs.dev/components/pin-input) | `pin-input` | A code in boxes, such as one from an SMS. |
 | [FileUpload](https://shapeon.onlibs.dev/components/file-upload) | `file-upload` | Files dropped on a zone or picked. |
@@ -1637,6 +1770,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | Component | Entry | For |
 |---|---|---|
 | [Tabs](https://shapeon.onlibs.dev/components/tabs) | `tabs` | Panels of one page, one at a time. |
+| [Accordion](https://shapeon.onlibs.dev/components/accordion) | `accordion` | Sections that open and close under their headings. |
 | [Pagination](https://shapeon.onlibs.dev/components/pagination) | `pagination` | Pages of a long list, with links for search engines. |
 | [Breadcrumbs](https://shapeon.onlibs.dev/components/breadcrumbs) | `breadcrumbs` | Where the page is in the site. |
 | [Avatar](https://shapeon.onlibs.dev/components/avatar) | `avatar` | A photo, or initials when there is none. |
@@ -2587,18 +2721,18 @@ Vue:
 | Prop | Type | Description |
 |---|---|---|
 | `form` | `string` | Id of the form, when the control is outside of it. |
-| `name` | `string` | Sends the value with the form under this name. |
 | `defaultValue` | `readonly Item["value"][]` | Ticked at first, when `value` is not set. A form reset returns to it, or without it to the first `value`. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `modelValue` | `readonly Item["value"][]` | The ticked values, for `v-model`. |
+| `onUpdate:modelValue` | `(value: Item["value"][], details: { items: Item[]; }) => void` | The second argument has the ticked items, with your extra fields. |
 | `items` (required) | `readonly Item[]` | The choices. Without them, put a `Checkbox` with a `value` for each into the root. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `name` | `string` | Sends the value with the form under this name. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `orientation` | `"vertical" \| "horizontal"` | How the items stand, for CSS. Default `vertical`. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
-| `modelValue` | `readonly Item["value"][]` | The ticked values, for `v-model`. |
-| `onUpdate:modelValue` | `(value: Item["value"][], details: { items: Item[]; }) => void` | The second argument has the ticked items, with your extra fields. |
 | `api` | `UseCheckboxGroupReturn<Item> \| CheckboxGroupApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
@@ -2635,12 +2769,12 @@ Holds the state. Renders a `<div>`; without a slot it shows a `Checkbox` for eve
 | `modelValue` | `readonly Item["value"][]` | The ticked values, for `v-model`. |
 | `onUpdate:modelValue` | `(value: Item["value"][], details: { items: Item[]; }) => void` | The second argument has the ticked items, with your extra fields. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
-| `name` | `string` | Sends the value with the form under this name. |
 | `defaultValue` | `readonly Item["value"][]` | Ticked at first, when `value` is not set. A form reset returns to it, or without it to the first `value`. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `items` | `readonly Item[]` | The choices. Without them, put a `Checkbox` with a `value` for each into the root. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `name` | `string` | Sends the value with the form under this name. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `orientation` | `"vertical" \| "horizontal"` | How the items stand, for CSS. Default `vertical`. |
@@ -2824,12 +2958,12 @@ Vue:
 | `autofocus` | `boolean` | Moves the focus at first to the selected item, or to the first one. |
 | `onUpdate:modelValue` | `(value: Item["value"] \| null, details: { item: Item \| null; }) => void` | The second argument has the whole item, with your extra fields. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
-| `name` | `string` | Sends the value with the form under this name. |
 | `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `name` | `string` | Sends the value with the form under this name. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `orientation` | `"vertical" \| "horizontal"` | How the items stand. Told to screen readers and to CSS. Default `vertical`. |
@@ -2871,12 +3005,12 @@ Holds the state. Renders a `<div>`; without a slot it shows every item.
 | `autofocus` | `boolean` | Moves the focus at first to the selected item, or to the first one. |
 | `onUpdate:modelValue` | `(value: Item["value"] \| null, details: { item: Item \| null; }) => void` | The second argument has the whole item, with your extra fields. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
-| `name` | `string` | Sends the value with the form under this name. |
 | `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `name` | `string` | Sends the value with the form under this name. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `orientation` | `"vertical" \| "horizontal"` | How the items stand. Told to screen readers and to CSS. Default `vertical`. |
@@ -3376,6 +3510,20 @@ Give `hasMore` and `onLoadMore` (`has-more` and `@load-more` in Vue): when the l
 </Select>
 ```
 
+### Thousands of items at once
+
+With `virtual`, the list draws only the items in view and a few around them, with empty space for the rest, so a list of thousands opens and scrolls as fast as a short one. The keyboard still reaches every item: the list scrolls to it, and screen readers hear where it stands among all (`aria-posinset` of `aria-setsize`).
+
+The list needs a height of its own, such as the `max-height` that the [kit](https://shapeon.onlibs.dev/guide/kit) gives it, and every item has one height: it is measured from the first ones drawn, and `itemHeight` in `virtual` (`{ itemHeight: 40 }`) is the guess until then, 36 pixels by default. It works when the list draws its items itself: the simple component, or `SelectContent` without children. Pages and `virtual` go together.
+
+```tsx [React]
+<Select label="City" items={cities} virtual />
+```
+
+```vue [Vue]
+<Select v-model="city" label="City" :items="cities" virtual />
+```
+
 ### In a form
 
 Give `name`, and the form sends the selected item's `value`. Nothing is sent while nothing is selected. `required` stops the form until something is selected, and the browser points at the select. A form reset returns to `defaultValue`.
@@ -3464,6 +3612,7 @@ A whole select in one element. ARIA attributes, `tabIndex`, `autoFocus` and focu
 | `hasMore` | `boolean` | More items can be loaded: when the list is scrolled near its end, or its last item is highlighted, the adapter's `onLoadMore` is called for the next page. |
 | `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
+| `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `SelectContent` without children. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -3488,13 +3637,13 @@ A whole select in one element. ARIA attributes, `tabindex`, `autofocus`, `@focus
 | `onUpdate:open` | `(open: boolean) => void` | For `v-model:open`. |
 | `onLoadMore` | `(details: { signal: AbortSignal; }) => void` | The next page, while `has-more`, near the end of the list. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
-| `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
-| `name` | `string` | Sends the value with the form under this name. Nothing is sent while nothing is selected. |
 | `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
+| `name` | `string` | Sends the value with the form under this name. Nothing is sent while nothing is selected. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -3504,6 +3653,7 @@ A whole select in one element. ARIA attributes, `tabindex`, `autofocus`, `@focus
 | `placement` | `SelectPlacement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
+| `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `SelectContent` without children. |
 | `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… |
 | `api` | `UseSelectReturn<Item> \| SelectApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
@@ -3534,6 +3684,7 @@ React:
 | `hasMore` | `boolean` | More items can be loaded: when the list is scrolled near its end, or its last item is highlighted, the adapter's `onLoadMore` is called for the next page. |
 | `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
+| `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `SelectContent` without children. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -3552,13 +3703,13 @@ Vue:
 | `onUpdate:open` | `(open: boolean) => void` | For `v-model:open`. |
 | `onLoadMore` | `(details: { signal: AbortSignal; }) => void` | The next page, while `has-more`, near the end of the list. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
-| `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
-| `name` | `string` | Sends the value with the form under this name. Nothing is sent while nothing is selected. |
 | `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
+| `name` | `string` | Sends the value with the form under this name. Nothing is sent while nothing is selected. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -3568,6 +3719,7 @@ Vue:
 | `placement` | `SelectPlacement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
+| `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `SelectContent` without children. |
 | `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… |
 | `api` | `UseSelectReturn<Item> \| SelectApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
@@ -3705,6 +3857,9 @@ The select without components: spread the attributes on your own elements.
 | `getStatusProps` (required) | `() => HTMLAttributes<HTMLElement>` | A status out of sight, on the page all the time and out of the list: screen readers say its `statusText` when more items start to load. Render it inside the root. |
 | `getItemProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | Attributes for your item element. |
 | `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | Attributes for your item-indicator element. |
+| `virtual` (required) | `VirtualListOptions` | The settings of `virtual`, or `undefined` when the list draws every item. |
+| `highlightedIndex` (required) | `number` | The place of the highlighted item among `items`, or `undefined`. |
+| `contentId` (required) | `string` | The id of the list, which scrolls. |
 | `getHiddenSelectProps` (required) | `() => HTMLAttributes<HTMLElement>` | A hidden native `<select>` that sends the value with a form. Render it inside the root. |
 | `hiddenOptions` (required) | `{ value: string; label: string; selected: boolean; }[]` | The `<option>` elements of the hidden select. |
 
@@ -3737,6 +3892,9 @@ The select without components: bind the attributes to your own elements with `v-
 | `getStatusProps` (required) | `() => HTMLAttributes` | A status out of sight, on the page all the time and out of the list: screen readers say its `statusText` when more items start to load. Render it inside the root. |
 | `getItemProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item element. |
 | `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item-indicator element. |
+| `virtual` (required) | `VirtualListOptions` | The settings of `virtual`, or `undefined` when the list draws every item. |
+| `highlightedIndex` (required) | `number` | The place of the highlighted item among `items`, or `undefined`. |
+| `contentId` (required) | `string` | The id of the list, which scrolls. |
 | `getHiddenSelectProps` (required) | `() => HTMLAttributes` | A hidden native `<select>` that sends the value with a form. Render it inside the root. |
 | `hiddenOptions` (required) | `{ value: string; label: string; selected: boolean; }[]` | The `<option>` elements of the hidden select. |
 
@@ -3980,6 +4138,20 @@ function search(typed: string, { signal }: { signal: AbortSignal }) {
 </template>
 ```
 
+### Thousands of items at once
+
+With `virtual`, the list draws only the matches in view and a few around them, with empty space for the rest, so a list of thousands opens and scrolls as fast as a short one. The keyboard still reaches every match: the list scrolls to it, and screen readers hear where it stands among all (`aria-posinset` of `aria-setsize`).
+
+The list needs a height of its own, such as the `max-height` that the [kit](https://shapeon.onlibs.dev/guide/kit) gives it, and every match has one height: it is measured from the first ones drawn, and `itemHeight` in `virtual` (`{ itemHeight: 40 }`) is the guess until then, 36 pixels by default. It works when the list draws its matches itself: the simple component, or `ComboboxContent` without children. Pages and `virtual` go together.
+
+```tsx [React]
+<Combobox label="City" items={cities} virtual />
+```
+
+```vue [Vue]
+<Combobox v-model="city" label="City" :items="cities" virtual />
+```
+
 ### Leaving without a pick
 
 Esc, or focus leaving the input, puts the selected item's label back. Emptying the input clears the value (`null`). If your change handler refuses a pick, the old label stays.
@@ -4053,6 +4225,7 @@ A whole combobox in one element. ARIA attributes, `tabIndex`, `autoFocus` and fo
 | `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default: the provider's texts, else `No results`. |
 | `loadingLabel` | `string` | Said to screen readers while results load. Default: the provider's texts, else `Loading results`. |
 | `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. |
+| `virtual` | `VirtualListOption` | Draws only the matches in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `ComboboxContent` without children. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -4079,16 +4252,16 @@ A whole combobox in one element. ARIA attributes, `tabindex`, `autofocus`, `@foc
 | `onLoadMore` | `(details: { signal: AbortSignal; }) => void` | The next page, while `has-more`, near the end of the list. The signal ends with a new search. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `filter` | `false \| ((item: Item, search: string) => boolean)` | Which items the typed text finds. Default: those whose label has it, with no difference between capital and small letters, letters with and without marks, or `'` and `ʻ`. `false` shows every item, for results that the app looks up itself (on a server). |
-| `loading` | `boolean` | Results are on their way: the list tells screen readers, and the empty part stays hidden. |
-| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input. Nothing is sent while nothing is selected. |
 | `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `placeholder` | `string` | Shown while the input is empty. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `loading` | `boolean` | Results are on their way: the list tells screen readers, and the empty part stays hidden. |
+| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input. Nothing is sent while nothing is selected. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
-| `placeholder` | `string` | Shown while the input is empty. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
@@ -4101,6 +4274,7 @@ A whole combobox in one element. ARIA attributes, `tabindex`, `autofocus`, `@foc
 | `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default: the provider's texts, else `No results`. |
 | `loadingLabel` | `string` | Said to screen readers while results load. Default: the provider's texts, else `Loading results`. |
 | `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. |
+| `virtual` | `VirtualListOption` | Draws only the matches in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `ComboboxContent` without children. |
 | `api` | `UseComboboxReturn<Item> \| ComboboxApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
 | `autofocus` | `boolean` | Focuses the input when the page opens. |
@@ -4136,6 +4310,7 @@ React:
 | `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default: the provider's texts, else `No results`. |
 | `loadingLabel` | `string` | Said to screen readers while results load. Default: the provider's texts, else `Loading results`. |
 | `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. |
+| `virtual` | `VirtualListOption` | Draws only the matches in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `ComboboxContent` without children. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -4157,16 +4332,16 @@ Vue:
 | `onLoadMore` | `(details: { signal: AbortSignal; }) => void` | The next page, while `has-more`, near the end of the list. The signal ends with a new search. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
 | `filter` | `false \| ((item: Item, search: string) => boolean)` | Which items the typed text finds. Default: those whose label has it, with no difference between capital and small letters, letters with and without marks, or `'` and `ʻ`. `false` shows every item, for results that the app looks up itself (on a server). |
-| `loading` | `boolean` | Results are on their way: the list tells screen readers, and the empty part stays hidden. |
-| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input. Nothing is sent while nothing is selected. |
 | `defaultValue` | `Item["value"] \| null` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `placeholder` | `string` | Shown while the input is empty. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `loading` | `boolean` | Results are on their way: the list tells screen readers, and the empty part stays hidden. |
+| `name` | `string` | Sends the value of the selected item with the form under this name, not the text of the input. Nothing is sent while nothing is selected. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
-| `placeholder` | `string` | Shown while the input is empty. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `open` | `boolean` | Whether the list is open. Set it together with `onOpenChange` to control it. |
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
@@ -4179,6 +4354,7 @@ Vue:
 | `emptyLabel` | `string` | Shown and said to screen readers when no item matches. Default: the provider's texts, else `No results`. |
 | `loadingLabel` | `string` | Said to screen readers while results load. Default: the provider's texts, else `Loading results`. |
 | `resultsLabel` | `string` | Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. |
+| `virtual` | `VirtualListOption` | Draws only the matches in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `ComboboxContent` without children. |
 | `api` | `UseComboboxReturn<Item> \| ComboboxApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
@@ -4358,6 +4534,9 @@ The combobox without components: spread the attributes on your own elements.
 | `getPositionerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your positioner element. |
 | `getContentProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your content element. |
 | `getItemProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | Attributes for your item element. |
+| `virtual` (required) | `VirtualListOptions` | The settings of `virtual`, or `undefined` when the list draws every match. |
+| `highlightedIndex` (required) | `number` | The place of the highlighted item among `matches`, or `undefined`. |
+| `contentId` (required) | `string` | The id of the list, which scrolls. |
 | `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | Attributes for your item-indicator element. |
 | `getEmptyProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your empty element. |
 | `getLoadingProps` (required) | `() => HTMLAttributes<HTMLElement>` | Shown while results load: your spinner goes in it. Screen readers hear `loadingLabel` instead. |
@@ -4394,6 +4573,9 @@ The combobox without components: bind the attributes to your own elements with `
 | `getPositionerProps` (required) | `() => HTMLAttributes` | Attributes for your positioner element. |
 | `getContentProps` (required) | `() => HTMLAttributes` | Attributes for your content element. |
 | `getItemProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item element. |
+| `virtual` (required) | `VirtualListOptions` | The settings of `virtual`, or `undefined` when the list draws every match. |
+| `highlightedIndex` (required) | `number` | The place of the highlighted item among `matches`, or `undefined`. |
+| `contentId` (required) | `string` | The id of the list, which scrolls. |
 | `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item-indicator element. |
 | `getEmptyProps` (required) | `() => HTMLAttributes` | Attributes for your empty element. |
 | `getLoadingProps` (required) | `() => HTMLAttributes` | Shown while results load: your spinner goes in it. Screen readers hear `loadingLabel` instead. |
@@ -4497,6 +4679,20 @@ Give `hasMore` and `onLoadMore` (`has-more` and `@load-more` in Vue): when the l
 </MultiSelect>
 ```
 
+### Thousands of items at once
+
+With `virtual`, the list draws only the items in view and a few around them, with empty space for the rest, so a list of thousands opens and scrolls as fast as a short one. The keyboard still reaches every item: the list scrolls to it, and screen readers hear where it stands among all (`aria-posinset` of `aria-setsize`).
+
+The list needs a height of its own, such as the `max-height` that the [kit](https://shapeon.onlibs.dev/guide/kit) gives it, and every item has one height: it is measured from the first ones drawn, and `itemHeight` in `virtual` (`{ itemHeight: 40 }`) is the guess until then, 36 pixels by default. It works when the list draws its items itself: the simple component, or `MultiSelectContent` without children. Pages and `virtual` go together.
+
+```tsx [React]
+<MultiSelect label="City" items={cities} virtual />
+```
+
+```vue [Vue]
+<MultiSelect v-model="city" label="City" :items="cities" virtual />
+```
+
 ### In a form
 
 Give `name`, and the form sends every selected value under it (`days=1&days=3`), through a hidden `<select multiple>`. `required` stops the form until at least one item is selected, and the browser points at the trigger. A form reset returns to `defaultValue`, or to the first value of a controlled select. If your change handler refuses a pick, the old selection stays.
@@ -4570,6 +4766,7 @@ A whole multi-select in one element. ARIA attributes, `tabIndex`, `autoFocus` an
 | `hasMore` | `boolean` | More items can be loaded: when the list is scrolled near its end, or its last item is highlighted, the adapter's `onLoadMore` is called for the next page. |
 | `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
+| `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `MultiSelectContent` without children. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -4594,13 +4791,13 @@ A whole multi-select in one element. ARIA attributes, `tabindex`, `autofocus`, `
 | `onUpdate:open` | `(open: boolean) => void` | For `v-model:open`. |
 | `onLoadMore` | `(details: { signal: AbortSignal; }) => void` | The next page, while `has-more`, near the end of the list. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
-| `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
-| `name` | `string` | Sends each selected value with the form under this name. Nothing is sent while none is. |
 | `defaultValue` | `readonly Item["value"][]` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
+| `name` | `string` | Sends each selected value with the form under this name. Nothing is sent while none is. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -4610,6 +4807,7 @@ A whole multi-select in one element. ARIA attributes, `tabindex`, `autofocus`, `
 | `placement` | `SelectPlacement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
+| `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `MultiSelectContent` without children. |
 | `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`. |
 | `api` | `UseMultiSelectReturn<Item> \| MultiSelectApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
@@ -4640,6 +4838,7 @@ React:
 | `hasMore` | `boolean` | More items can be loaded: when the list is scrolled near its end, or its last item is highlighted, the adapter's `onLoadMore` is called for the next page. |
 | `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
+| `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `MultiSelectContent` without children. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -4658,13 +4857,13 @@ Vue:
 | `onUpdate:open` | `(open: boolean) => void` | For `v-model:open`. |
 | `onLoadMore` | `(details: { signal: AbortSignal; }) => void` | The next page, while `has-more`, near the end of the list. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
-| `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
-| `name` | `string` | Sends each selected value with the form under this name. Nothing is sent while none is. |
 | `defaultValue` | `readonly Item["value"][]` | Selected at first, when `value` is not set. A form reset returns to it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
 | `items` (required) | `readonly Item[]` | What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `loading` | `boolean` | More items are on their way: the loading part shows, and the list is busy. |
+| `name` | `string` | Sends each selected value with the form under this name. Nothing is sent while none is. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `readonly` | `boolean` | The value is shown and sent, but cannot be changed. |
@@ -4674,6 +4873,7 @@ Vue:
 | `placement` | `SelectPlacement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
 | `loadingLabel` | `string` | Shown and said while more items load. Default: the provider's texts, else `Loading more`. |
+| `virtual` | `VirtualListOption` | Draws only the items in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `MultiSelectContent` without children. |
 | `autocomplete` | `string` | A hint for the browser's autofill, as on `<select>`. |
 | `api` | `UseMultiSelectReturn<Item> \| MultiSelectApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
@@ -4812,6 +5012,9 @@ The multi-select without components: spread the attributes on your own elements.
 | `getStatusProps` (required) | `() => HTMLAttributes<HTMLElement>` | A status out of sight, on the page all the time and out of the list: screen readers say its `statusText` when more items start to load. Render it inside the root. |
 | `getItemProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | Attributes for your item element. |
 | `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | Attributes for your item-indicator element. |
+| `virtual` (required) | `VirtualListOptions` | The settings of `virtual`, or `undefined` when the list draws every item. |
+| `highlightedIndex` (required) | `number` | The place of the highlighted item among `items`, or `undefined`. |
+| `contentId` (required) | `string` | The id of the list, which scrolls. |
 | `getHiddenSelectProps` (required) | `() => HTMLAttributes<HTMLElement>` | A hidden native `<select multiple>` that sends the values with a form. Render it inside the root. |
 | `hiddenOptions` (required) | `{ value: string; label: string; selected: boolean; }[]` | The `<option>` elements of the hidden select. |
 
@@ -4845,6 +5048,9 @@ The multi-select without components: bind the attributes to your own elements wi
 | `getStatusProps` (required) | `() => HTMLAttributes` | A status out of sight, on the page all the time and out of the list: screen readers say its `statusText` when more items start to load. Render it inside the root. |
 | `getItemProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item element. |
 | `getItemIndicatorProps` (required) | `(item: Item) => HTMLAttributes` | Attributes for your item-indicator element. |
+| `virtual` (required) | `VirtualListOptions` | The settings of `virtual`, or `undefined` when the list draws every item. |
+| `highlightedIndex` (required) | `number` | The place of the highlighted item among `items`, or `undefined`. |
+| `contentId` (required) | `string` | The id of the list, which scrolls. |
 | `getHiddenSelectProps` (required) | `() => HTMLAttributes` | A hidden native `<select multiple>` that sends the values with a form. Render it inside the root. |
 | `hiddenOptions` (required) | `{ value: string; label: string; selected: boolean; }[]` | The `<option>` elements of the hidden select. |
 
@@ -5117,7 +5323,7 @@ In the calendar:
 | Enter, Space | Chooses the day. |
 | Esc | Closes the calendar; focus goes back to the input. |
 
-The days are a `grid`, each cell named with its whole date. The two inputs of a range are a group named by the label, and are called `Start date` and `End date` (`startLabel`, `endLabel`). The buttons are named `Open calendar`, `Previous month`, `Next month` and `Clear`, or in the language of [`ShapeonProvider`](https://shapeon.onlibs.dev/guide/texts); `triggerLabel`, `prevLabel`, `nextLabel` and `clearLabel` change that for one picker.
+The days are a `grid`, each cell named with its whole date. The two inputs of a range are a group named by the label, and are called `Start date` and `End date` (`startLabel`, `endLabel`). The buttons are named `Open calendar`, `Previous month`, `Next month` and `Clear`, or in the language of [`ShapeonProvider`](https://shapeon.onlibs.dev/guide/texts); `triggerLabel`, `previousLabel`, `nextLabel` and `clearLabel` change that for one picker.
 
 ## Styling
 
@@ -5168,13 +5374,14 @@ A whole date picker in one element: a label, an input, a button and the calendar
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
 | `triggerLabel` | `string` | The name of the button that opens the calendar. Default: the provider's texts, else `Open calendar`. |
-| `prevLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `previousLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `prevLabel` | `string` | The old name of `previousLabel`, which goes in 1.0. |
 | `nextLabel` | `string` | One name of the button to the month, year or decade after. Default: the provider's texts, by view. |
 | `clearLabel` | `string` | The name of the button that empties the value. Default: the provider's texts, else `Clear`. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
@@ -5213,13 +5420,14 @@ Holds the state of one day. Renders a `<div>` with the hidden input that sends i
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
 | `triggerLabel` | `string` | The name of the button that opens the calendar. Default: the provider's texts, else `Open calendar`. |
-| `prevLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `previousLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `prevLabel` | `string` | The old name of `previousLabel`, which goes in 1.0. |
 | `nextLabel` | `string` | One name of the button to the month, year or decade after. Default: the provider's texts, by view. |
 | `clearLabel` | `string` | The name of the button that empties the value. Default: the provider's texts, else `Clear`. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
@@ -5259,13 +5467,14 @@ Holds the state of a range. The parts of DatePicker work inside it.
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
 | `triggerLabel` | `string` | The name of the button that opens the calendar. Default: the provider's texts, else `Open calendar`. |
-| `prevLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `previousLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `prevLabel` | `string` | The old name of `previousLabel`, which goes in 1.0. |
 | `nextLabel` | `string` | One name of the button to the month, year or decade after. Default: the provider's texts, by view. |
 | `clearLabel` | `string` | The name of the button that empties the value. Default: the provider's texts, else `Clear`. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
@@ -5476,13 +5685,14 @@ A whole date range picker in one element: a label, two inputs, a button and the 
 | `placement` | `Placement` | Default `bottom-start`. |
 | `offset` | `number` | Space between the input and the calendar, in pixels. Default 8. |
 | `triggerLabel` | `string` | The name of the button that opens the calendar. Default: the provider's texts, else `Open calendar`. |
-| `prevLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `previousLabel` | `string` | One name of the button to the month, year or decade before. Default: the provider's texts, by view. |
+| `prevLabel` | `string` | The old name of `previousLabel`, which goes in 1.0. |
 | `nextLabel` | `string` | One name of the button to the month, year or decade after. Default: the provider's texts, by view. |
 | `clearLabel` | `string` | The name of the button that empties the value. Default: the provider's texts, else `Clear`. |
 | `form` | `string` | Id of the form, when the control is outside of it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
-| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
 | `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
@@ -5919,6 +6129,412 @@ The number input without components: bind the attributes to your own elements wi
 | `getIncrementTriggerProps` (required) | `() => HTMLAttributes` | Attributes for your increment-trigger element. |
 | `getDecrementTriggerProps` (required) | `() => HTMLAttributes` | Attributes for your decrement-trigger element. |
 | `getHiddenInputProps` (required) | `() => HTMLAttributes` | Sends the plain number with a form. Render it inside the root. |
+
+---
+
+Source: https://shapeon.onlibs.dev/components/slider
+
+# Slider
+
+A number, or a range of two, chosen by dragging a thumb along a track or with the keys.
+
+React:
+
+```tsx
+import { Field } from '@shapeon/react/field'
+import { Slider } from '@shapeon/react/slider'
+import { useState } from 'react'
+
+export function PriceFilter() {
+  const [price, setPrice] = useState([100, 400])
+  return (
+    <Field label="Price">
+      <Slider
+        value={price}
+        onValueChange={setPrice}
+        max={500}
+        step={10}
+        formatOptions={{ style: 'currency', currency: 'USD', maximumFractionDigits: 0 }}
+        showValue
+      />
+    </Field>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Field } from '@shapeon/vue/field'
+import { Slider } from '@shapeon/vue/slider'
+import { ref } from 'vue'
+
+const price = ref([100, 400])
+</script>
+
+<template>
+  <Field label="Price">
+    <Slider
+      v-model="price"
+      :max="500"
+      :step="10"
+      :format-options="{ style: 'currency', currency: 'USD', maximumFractionDigits: 0 }"
+      show-value
+    />
+  </Field>
+</template>
+```
+
+## When to use
+
+Use `Slider` when the exact number matters less than where it stands between two ends: a price range in a filter, a volume, a radius on a map. When people know the number they want, use [NumberInput](https://shapeon.onlibs.dev/components/number-input), which they can type into.
+
+## Examples
+
+### One number or a range
+
+`value` (React) or `v-model` (Vue) is a number for one thumb and a list for several: `[100, 400]` draws two thumbs, and the change handler gets back the shape it was given. Without a value the thumb stands at `min`.
+
+### Limits and steps
+
+`min` and `max` default to 0 and 100, `step` to 1. Page Up and Page Down move by `largeStep`. With two thumbs, `minStepsBetweenThumbs` keeps that many steps between them.
+
+### Numbers in their language
+
+The value that screen readers hear, the value text and the marks are written in the language of the texts (`uz`: `1 000 so‘m`), with `formatOptions` as in `Intl.NumberFormat`: `{ style: 'currency', currency: 'UZS' }`, `{ style: 'percent' }`. The form gets the plain number.
+
+### When the change is done
+
+`onValueChange` (React) or `update:modelValue` (Vue) comes at each step of a drag. `onValueChangeEnd` (React) or `valueChangeEnd` (Vue) comes once, when the drag or the key press ends: the moment for a request to a server.
+
+### Marks and the value
+
+`marks` draws marks on the track with their numbers, and `showValue` writes the value next to it. With the parts, `SliderMarker` and `SliderValueText` take your own content.
+
+### In a form
+
+With `name`, the form sends each thumb's number under it: `price=100&price=400`. `disabled` sends nothing; `readOnly` (`readonly` in Vue) shows the value and sends it, but the thumbs do not move.
+
+### Your own markup
+
+The parts are `SliderRoot`, `SliderLabel`, `SliderControl`, `SliderTrack`, `SliderRange`, `SliderThumb`, `SliderValueText`, `SliderMarkerGroup` and `SliderMarker`; `useSlider` gives their attributes for your own elements.
+
+## Accessibility
+
+| Key | Does |
+|---|---|
+| ←, →, ↓, ↑ | Moves the focused thumb by one step. |
+| Page Down, Page Up | Moves it by `largeStep`. |
+| Home, End | Moves it to its lowest or highest value. |
+
+Each thumb is a `slider` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and the written value in `aria-valuetext`. In a `Field` the label names it, and the hint and the error describe it. The two thumbs of a range add their own names after the label: "Price, Minimum" and "Price, Maximum", from the texts, or `thumbLabels`. Outside a `Field`, give `aria-label`.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `slider-root` | `<div>` | `data-orientation`, `data-disabled`, `data-readonly`, `data-invalid`, `data-dragging` |
+| `slider-label` | `<label>` | |
+| `slider-control` | `<div>` | `data-orientation` |
+| `slider-track` | `<div>` | `data-orientation` |
+| `slider-range` | `<div>` | `data-orientation` |
+| `slider-thumb` | `<div>` | `data-index`, `data-focus`, `data-dragging` |
+| `slider-value-text` | `<span>` | |
+| `slider-marker-group` | `<div>` | |
+| `slider-marker` | `<span>` | `data-state="under-value"` / `"over-value"` / `"at-value"` |
+
+A thumb's centre stands on its value: leave half a thumb of room at each end of the control, as the kit does with `--shapeon-slider-thumb`.
+
+## API
+
+### Slider
+
+React:
+
+A whole slider in one element: one thumb for a number, two for a range `[from, to]`. Its name comes from a `Field`; outside one, give `aria-label`, or `thumbLabels` for a range.
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: Value) => void` | Called with the value at each step of a drag or a key: a number, or a list as it was given. |
+| `onValueChangeEnd` | `(value: Value) => void` | Called once when a drag or a key press ends: the moment for a request to a server. |
+| `value` | `Value` | The value: a number, or a list of numbers for several thumbs. Set it with the change handler to control it. |
+| `defaultValue` | `Value` | The value at first, when `value` is not set. Default: `min`. |
+| `min` | `number` | Default 0. |
+| `max` | `number` | Default 100. |
+| `step` | `number` | How much one arrow key or one step of the pointer moves. Default 1. |
+| `largeStep` | `number` | How much Page Up and Page Down move. Default 10 steps. |
+| `minStepsBetweenThumbs` | `number` | With several thumbs, how many steps stay between two of them. Default 0. |
+| `orientation` | `"vertical" \| "horizontal"` | Default `horizontal`. |
+| `thumbLabels` | `readonly string[]` | Names of the thumbs for screen readers, after the label: with two, default "Minimum" and "Maximum" in the language of the texts. |
+| `locale` | `string` | The language the numbers are written in, for screen readers and `formatValue`. Default: that of the texts. |
+| `formatOptions` | `Intl.NumberFormatOptions` | How the numbers are written: `{ style: 'currency', currency: 'UZS' }`, `{ style: 'percent' }`. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `name` | `string` | Sends the value with the form under this name. |
+| `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `api` | `UseSliderReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `as` | `"div"` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+| `marks` | `readonly number[]` | Marks on the track at these values, with their numbers. |
+| `showValue` | `boolean` | Writes the value next to the track. Default false. |
+
+Vue:
+
+A whole slider in one element: one thumb for a number, two for a range `[from, to]`. Its name comes from a `Field`; outside one, give `aria-label`, or `thumb-labels` for a range.
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `Value` | The value, for `v-model`: a number, or a list of numbers for several thumbs. |
+| `onUpdate:modelValue` | `(value: Value) => void` | Called with the value at each step of a drag or a key. |
+| `onValueChangeEnd` | `(value: Value) => void` | Called once when a drag or a key press ends. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `defaultValue` | `Value` | The value at first, when `value` is not set. Default: `min`. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `name` | `string` | Sends the value with the form under this name. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `orientation` | `"vertical" \| "horizontal"` | Default `horizontal`. |
+| `readonly` | `boolean` | The value is shown and sent, but the thumbs do not move. |
+| `locale` | `string` | The language the numbers are written in, for screen readers and `formatValue`. Default: that of the texts. |
+| `min` | `number` | Default 0. |
+| `max` | `number` | Default 100. |
+| `step` | `number` | How much one arrow key or one step of the pointer moves. Default 1. |
+| `formatOptions` | `Intl.NumberFormatOptions` | How the numbers are written: `{ style: 'currency', currency: 'UZS' }`, `{ style: 'percent' }`. |
+| `largeStep` | `number` | How much Page Up and Page Down move. Default 10 steps. |
+| `minStepsBetweenThumbs` | `number` | With several thumbs, how many steps stay between two of them. Default 0. |
+| `thumbLabels` | `readonly string[]` | Names of the thumbs for screen readers, after the label: with two, default "Minimum" and "Maximum" in the language of the texts. |
+| `api` | `UseSliderReturn \| SliderApi<HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `marks` | `readonly number[]` | Marks on the track at these values, with their numbers. |
+| `showValue` | `boolean` | Writes the value next to the track. Default false. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### SliderRoot
+
+Holds the state. Renders a `<div>` around the label, the control and the value.
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: Value) => void` | Called with the value at each step of a drag or a key: a number, or a list as it was given. |
+| `onValueChangeEnd` | `(value: Value) => void` | Called once when a drag or a key press ends: the moment for a request to a server. |
+| `value` | `Value` | The value: a number, or a list of numbers for several thumbs. Set it with the change handler to control it. |
+| `defaultValue` | `Value` | The value at first, when `value` is not set. Default: `min`. |
+| `min` | `number` | Default 0. |
+| `max` | `number` | Default 100. |
+| `step` | `number` | How much one arrow key or one step of the pointer moves. Default 1. |
+| `largeStep` | `number` | How much Page Up and Page Down move. Default 10 steps. |
+| `minStepsBetweenThumbs` | `number` | With several thumbs, how many steps stay between two of them. Default 0. |
+| `orientation` | `"vertical" \| "horizontal"` | Default `horizontal`. |
+| `thumbLabels` | `readonly string[]` | Names of the thumbs for screen readers, after the label: with two, default "Minimum" and "Maximum" in the language of the texts. |
+| `locale` | `string` | The language the numbers are written in, for screen readers and `formatValue`. Default: that of the texts. |
+| `formatOptions` | `Intl.NumberFormatOptions` | How the numbers are written: `{ style: 'currency', currency: 'UZS' }`, `{ style: 'percent' }`. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `name` | `string` | Sends the value with the form under this name. |
+| `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `api` | `UseSliderReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `as` | `"div"` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `Value` | The value, for `v-model`: a number, or a list of numbers for several thumbs. |
+| `onUpdate:modelValue` | `(value: Value) => void` | Called with the value at each step of a drag or a key. |
+| `onValueChangeEnd` | `(value: Value) => void` | Called once when a drag or a key press ends. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `defaultValue` | `Value` | The value at first, when `value` is not set. Default: `min`. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `name` | `string` | Sends the value with the form under this name. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `orientation` | `"vertical" \| "horizontal"` | Default `horizontal`. |
+| `readonly` | `boolean` | The value is shown and sent, but the thumbs do not move. |
+| `locale` | `string` | The language the numbers are written in, for screen readers and `formatValue`. Default: that of the texts. |
+| `min` | `number` | Default 0. |
+| `max` | `number` | Default 100. |
+| `step` | `number` | How much one arrow key or one step of the pointer moves. Default 1. |
+| `formatOptions` | `Intl.NumberFormatOptions` | How the numbers are written: `{ style: 'currency', currency: 'UZS' }`, `{ style: 'percent' }`. |
+| `largeStep` | `number` | How much Page Up and Page Down move. Default 10 steps. |
+| `minStepsBetweenThumbs` | `number` | With several thumbs, how many steps stay between two of them. Default 0. |
+| `thumbLabels` | `readonly string[]` | Names of the thumbs for screen readers, after the label: with two, default "Minimum" and "Maximum" in the language of the texts. |
+| `api` | `UseSliderReturn \| SliderApi<HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### SliderLabel
+
+React:
+
+A label of its own, outside a `Field`: a click on it moves the focus to the first thumb.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SliderControl
+
+React:
+
+The area that takes the pointer, around the track and the thumbs.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SliderTrack
+
+React:
+
+The line the thumbs move along.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SliderRange
+
+React:
+
+The filled part of the track: from the start to the thumb, or between two thumbs.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SliderThumb
+
+React:
+
+One thumb, with the input that the form sends inside it.
+
+| Prop | Type | Description |
+|---|---|---|
+| `index` (required) | `number` | Which thumb: 0 for the first. |
+| `onFocus` | `FocusEventHandler<HTMLElement>` | Called when the thumb takes the focus. |
+| `onBlur` | `FocusEventHandler<HTMLElement>` | Called when the thumb loses the focus. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SliderValueText
+
+React:
+
+The value written out; by default "25", or "10 – 40" for a range.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SliderMarkerGroup
+
+React:
+
+Around the marks on the track.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### SliderMarker
+
+React:
+
+A mark at a value of the track; by default its number.
+
+| Prop | Type | Description |
+|---|---|---|
+| `value` (required) | `number` | Where it stands on the track. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### useSlider
+
+React:
+
+The slider without components: spread the attributes on your own elements.
+
+| Returns | Type | Description |
+|---|---|---|
+| `value` (required) | `SliderValue` | The value, in the shape the app gave: a number, or a list. |
+| `values` (required) | `number[]` | The value of each thumb, in order: draw one thumb for each. |
+| `dragging` (required) | `boolean` | Whether a thumb is being dragged. |
+| `setValue` (required) | `(value: SliderValue) => void` | Sets the value: the change handler is called. |
+| `focus` (required) | `() => void` | Moves the focus to the first thumb. |
+| `formatValue` (required) | `(value: number) => string` | Writes a number as the slider does: in its language, with its `formatOptions`. |
+| `thumbLabel` (required) | `(index: number) => string` | The name of a thumb of a range, such as "Minimum"; none with one thumb. |
+| `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
+| `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | A `<label>` of its own, outside a `Field`. |
+| `getControlProps` (required) | `() => HTMLAttributes<HTMLElement>` | The area that takes the pointer: around the track and the thumbs. |
+| `getTrackProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your track element. |
+| `getRangeProps` (required) | `() => HTMLAttributes<HTMLElement>` | The filled part of the track. |
+| `getThumbProps` (required) | `(index: number) => HTMLAttributes<HTMLElement>` | Attributes for your thumb element. |
+| `getInputProps` (required) | `(index: number) => HTMLAttributes<HTMLElement>` | The input that the form sends, one for each thumb. Render it inside the thumb. |
+| `getValueTextProps` (required) | `() => HTMLAttributes<HTMLElement>` | The value written out, such as "25" or "1 000 – 5 000 so‘m". |
+| `getMarkerGroupProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your marker-group element. |
+| `getMarkerProps` (required) | `(value: number) => HTMLAttributes<HTMLElement>` | A mark on the track at `value`, such as a tick with its number. |
+
+Vue:
+
+The slider without components: bind the attributes to your own elements with `v-bind`.
+
+| Returns | Type | Description |
+|---|---|---|
+| `value` (required) | `SliderValue` | The value, in the shape the app gave: a number, or a list. |
+| `values` (required) | `number[]` | The value of each thumb, in order: draw one thumb for each. |
+| `dragging` (required) | `boolean` | Whether a thumb is being dragged. |
+| `setValue` (required) | `(value: SliderValue) => void` | Sets the value: the change handler is called. |
+| `focus` (required) | `() => void` | Moves the focus to the first thumb. |
+| `formatValue` (required) | `(value: number) => string` | Writes a number as the slider does: in its language, with its `formatOptions`. |
+| `thumbLabel` (required) | `(index: number) => string` | The name of a thumb of a range, such as "Minimum"; none with one thumb. |
+| `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
+| `getLabelProps` (required) | `() => HTMLAttributes` | A `<label>` of its own, outside a `Field`. |
+| `getControlProps` (required) | `() => HTMLAttributes` | The area that takes the pointer: around the track and the thumbs. |
+| `getTrackProps` (required) | `() => HTMLAttributes` | Attributes for your track element. |
+| `getRangeProps` (required) | `() => HTMLAttributes` | The filled part of the track. |
+| `getThumbProps` (required) | `(index: number) => HTMLAttributes` | Attributes for your thumb element. |
+| `getInputProps` (required) | `(index: number) => HTMLAttributes` | The input that the form sends, one for each thumb. Render it inside the thumb. |
+| `getValueTextProps` (required) | `() => HTMLAttributes` | The value written out, such as "25" or "1 000 – 5 000 so‘m". |
+| `getMarkerGroupProps` (required) | `() => HTMLAttributes` | Attributes for your marker-group element. |
+| `getMarkerProps` (required) | `(value: number) => HTMLAttributes` | A mark on the track at `value`, such as a tick with its number. |
 
 ---
 
@@ -7284,9 +7900,9 @@ A whole dialog with two buttons. Focus starts on the one that cancels, and a cli
 | `confirmProps` | `Omit<ButtonProps, "as">` | Attributes of the button that confirms, such as `className`. |
 | `cancelProps` | `Omit<ButtonProps, "as">` | Attributes of the button that cancels. |
 | `title` (required) | `ReactNode` | The heading of the dialog; it names the dialog for screen readers. |
-| `description` | `ReactNode` | The text under the title; screen readers read it when the dialog opens. |
 | `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
 | `children` | `ReactNode` | The parts: the trigger, the content and the rest. |
+| `description` | `ReactNode` | The text under the title; screen readers read it when the dialog opens. |
 | `onOpenChange` | `(open: boolean) => void` | Called when it opens or closes. |
 | `open` | `boolean` | Whether the dialog is open. Set it together with the change handler to control it. |
 | `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
@@ -8306,6 +8922,283 @@ React:
 Vue:
 
 Not in Vue.
+
+---
+
+Source: https://shapeon.onlibs.dev/components/accordion
+
+# Accordion
+
+Sections that open and close under their headings: questions and answers, filters, long settings.
+
+React:
+
+```tsx
+import { Accordion } from '@shapeon/react/accordion'
+
+const questions = [
+  { value: 'delivery', label: 'How long is the delivery?', content: 'Two days in Tashkent.' },
+  { value: 'payment', label: 'How can I pay?', content: 'By card or in cash.' },
+  { value: 'return', label: 'Can I return an order?', content: 'Within fourteen days.' },
+]
+
+export function Questions() {
+  return <Accordion items={questions} />
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Accordion } from '@shapeon/vue/accordion'
+
+const questions = [
+  { value: 'delivery', label: 'How long is the delivery?', content: 'Two days in Tashkent.' },
+  { value: 'payment', label: 'How can I pay?', content: 'By card or in cash.' },
+  { value: 'return', label: 'Can I return an order?', content: 'Within fourteen days.' },
+]
+</script>
+
+<template>
+  <Accordion :items="questions" />
+</template>
+```
+
+## When to use
+
+Use `Accordion` when people read one or a few sections of many and the page would be long with all of them open: questions and answers, the filters of a catalog. When each section is one view of the same thing, use [Tabs](https://shapeon.onlibs.dev/components/tabs); when everything must be read, leave it open.
+
+## Examples
+
+### Which items are open
+
+`value` is a list of the open items, also with one at a time. Without `value` or `defaultValue` none is open.
+
+### Several at once
+
+By default opening one item closes the one that was open. With `multiple`, each opens and closes on its own.
+
+### One that stays open
+
+With one item at a time its trigger closes it again. `collapsible={false}` (React) or `:collapsible="false"` (Vue) keeps one open once one is: its trigger then says with `aria-disabled` that it cannot be pressed.
+
+### Content
+
+`items` take `value`, `label`, `disabled` and their `content`. `renderItem` and `renderContent` (React), or the `item` and `content` slots (Vue), draw them your way.
+
+### Headings
+
+Each trigger stands in a heading, so the items are in the page's outline and screen readers jump between them. It is an `<h3>`; `headingLevel` sets the level that fits the page, 2 to 6. With the parts, `AccordionHeading` takes `as="h2"`.
+
+### Text for search engines
+
+Only open items draw their content. When all of it must be in the page, for search engines or for text typed into a closed item, give `keepMounted`: the content of closed items stays on the page, hidden.
+
+### Your own markup
+
+The parts are `AccordionRoot`, `AccordionItem`, `AccordionHeading`, `AccordionTrigger`, `AccordionContent` and `AccordionIndicator`; `useAccordion` gives their attributes for your own elements.
+
+## Accessibility
+
+| Key | Does |
+|---|---|
+| Tab | Moves to the next trigger, or into open content. |
+| Enter, Space | Opens or closes the focused item. |
+| ↓, ↑ | Moves to the next or previous trigger. |
+| Home, End | Goes to the first or last trigger. |
+
+Each trigger is a `button` in a heading with `aria-expanded`, and `aria-controls` while its item is open. The content is no `region` landmark: with many items open, one landmark each would crowd the list that screen readers jump through (WAI-ARIA advises against it), and the heading already names the item. Give `role="region"` and `aria-labelledby` to an `AccordionContent` yourself when a few large sections need it. A disabled item's trigger is a disabled button.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `accordion-root` | `<div>` | |
+| `accordion-item` | `<div>` | `data-state="open"` / `"closed"`, `data-disabled`, `data-focus` |
+| `accordion-heading` | `<h3>` | |
+| `accordion-trigger` | `<button>` | `data-state`, `data-focus`, `aria-disabled` when it stays open |
+| `accordion-content` | `<div>` | `data-state`, `hidden` when closed |
+| `accordion-indicator` | `<span>` | `data-state`: turn a chevron with `[data-state="open"]` |
+
+## API
+
+### Accordion
+
+A whole accordion in one element. Each trigger stands in a heading and ends with an `AccordionIndicator` for a chevron.
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: Item["value"][]) => void` | Called with the values of the items that are open now. |
+| `value` | `readonly Item["value"][]` | The open items. Set it together with the change handler to control it. |
+| `defaultValue` | `readonly Item["value"][]` | The items that are open at first, when `value` is not set. Default: none. |
+| `multiple` | `boolean` | Several items can be open at once. Default false: opening one closes the one that was open. |
+| `collapsible` | `boolean` | With one item open at a time, its trigger closes it again. Default true. With false, once one is open, one stays open, and its trigger says that it cannot be pressed. |
+| `disabled` | `boolean` | No item opens or closes. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text. Default: that of the page. |
+| `api` | `UseAccordionReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `items` (required) | `readonly Item[]` | The items: `value`, `label`, `disabled`, and their `content`. |
+| `renderItem` | `(item: Item) => ReactNode` | Content of a trigger. Default: its `label`. |
+| `renderContent` | `(item: Item) => ReactNode` | Content of an open item. Default: its `content`. |
+| `keepMounted` | `boolean` | Keeps the content of closed items on the page, hidden. Default false. |
+| `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6` | The level of the headings around the triggers, 2 to 6, by the page's outline. Default 3. |
+
+Vue:
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `readonly Item["value"][]` | The open items, for `v-model`. |
+| `onUpdate:modelValue` | `(value: Item["value"][]) => void` | Called with the values of the items that are open now. |
+| `defaultValue` | `readonly Item["value"][]` | The items that are open at first, when `value` is not set. Default: none. |
+| `multiple` | `boolean` | Several items can be open at once. Default false: opening one closes the one that was open. |
+| `collapsible` | `boolean` | With one item open at a time, its trigger closes it again. Default true. With false, once one is open, one stays open, and its trigger says that it cannot be pressed. |
+| `disabled` | `boolean` | No item opens or closes. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text. Default: that of the page. |
+| `api` | `UseAccordionReturn \| AccordionApi<HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `items` (required) | `readonly Item[]` | The items: `value`, `label`, `disabled`, and their `content`. |
+| `keepMounted` | `boolean` | Keeps the content of closed items on the page, hidden. Default false. |
+| `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6` | The level of the headings around the triggers, 2 to 6, by the page's outline. Default 3. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### AccordionRoot
+
+Holds the state. Renders a `<div>` around the items.
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: Value[]) => void` | Called with the values of the items that are open now. |
+| `value` | `readonly Value[]` | The open items. Set it together with the change handler to control it. |
+| `defaultValue` | `readonly Value[]` | The items that are open at first, when `value` is not set. Default: none. |
+| `multiple` | `boolean` | Several items can be open at once. Default false: opening one closes the one that was open. |
+| `collapsible` | `boolean` | With one item open at a time, its trigger closes it again. Default true. With false, once one is open, one stays open, and its trigger says that it cannot be pressed. |
+| `disabled` | `boolean` | No item opens or closes. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text. Default: that of the page. |
+| `api` | `UseAccordionReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+
+Vue:
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `readonly Value[]` | The open items, for `v-model`. |
+| `onUpdate:modelValue` | `(value: Value[]) => void` | Called with the values of the items that are open now. |
+| `defaultValue` | `readonly Value[]` | The items that are open at first, when `value` is not set. Default: none. |
+| `multiple` | `boolean` | Several items can be open at once. Default false: opening one closes the one that was open. |
+| `collapsible` | `boolean` | With one item open at a time, its trigger closes it again. Default true. With false, once one is open, one stays open, and its trigger says that it cannot be pressed. |
+| `disabled` | `boolean` | No item opens or closes. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text. Default: that of the page. |
+| `api` | `UseAccordionReturn \| AccordionApi<HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### AccordionItem
+
+React:
+
+One item: its heading with the trigger, and its content.
+
+| Prop | Type | Description |
+|---|---|---|
+| `value` (required) | `ItemValue` | Which item it is. Unique in the accordion. |
+| `disabled` | `boolean` | The item does not open or close; the keyboard skips its trigger. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### AccordionHeading
+
+React:
+
+The heading around the trigger: an `<h3>`, or another level with `as="h2"`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### AccordionTrigger
+
+React:
+
+The button that opens and closes its item.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### AccordionContent
+
+React:
+
+What its item shows when it is open.
+
+| Prop | Type | Description |
+|---|---|---|
+| `keepMounted` | `boolean` | Keeps the content on the page while its item is closed, hidden. What is typed in it stays, and search engines see it. Default false: only open items draw their content. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### AccordionIndicator
+
+React:
+
+A mark that follows its item, such as a chevron: `data-state` is `open` or `closed`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### useAccordion
+
+React:
+
+The accordion without components: spread the attributes on your own elements.
+
+| Returns | Type | Description |
+|---|---|---|
+| `value` (required) | `ItemValue[]` | The open items. |
+| `setValue` (required) | `(value: readonly ItemValue[]) => void` | Opens these items and closes the others: the change handler is called. |
+| `isOpen` (required) | `(value: ItemValue) => boolean` | Whether the item is open. |
+| `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
+| `getItemProps` (required) | `(item: AccordionItemOptions) => HTMLAttributes<HTMLElement>` | Around one item: its heading and its content. |
+| `getHeadingProps` (required) | `() => HTMLAttributes<HTMLElement>` | The heading around the trigger, such as an `<h3>`: it puts the item in the page's outline. |
+| `getTriggerProps` (required) | `(item: AccordionItemOptions) => HTMLAttributes<HTMLElement>` | The button that opens and closes the item. |
+| `getContentProps` (required) | `(item: AccordionItemOptions) => HTMLAttributes<HTMLElement>` | What the item shows when it is open. |
+| `getIndicatorProps` (required) | `(item: AccordionItemOptions) => HTMLAttributes<HTMLElement>` | A mark that follows the item, such as a chevron that turns. Hidden from screen readers. |
+
+Vue:
+
+The accordion without components: bind the attributes to your own elements with `v-bind`.
+
+| Returns | Type | Description |
+|---|---|---|
+| `value` (required) | `ItemValue[]` | The open items. |
+| `setValue` (required) | `(value: readonly ItemValue[]) => void` | Opens these items and closes the others: the change handler is called. |
+| `isOpen` (required) | `(value: ItemValue) => boolean` | Whether the item is open. |
+| `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
+| `getItemProps` (required) | `(item: AccordionItemOptions) => HTMLAttributes` | Around one item: its heading and its content. |
+| `getHeadingProps` (required) | `() => HTMLAttributes` | The heading around the trigger, such as an `<h3>`: it puts the item in the page's outline. |
+| `getTriggerProps` (required) | `(item: AccordionItemOptions) => HTMLAttributes` | The button that opens and closes the item. |
+| `getContentProps` (required) | `(item: AccordionItemOptions) => HTMLAttributes` | What the item shows when it is open. |
+| `getIndicatorProps` (required) | `(item: AccordionItemOptions) => HTMLAttributes` | A mark that follows the item, such as a chevron that turns. Hidden from screen readers. |
 
 ---
 
@@ -9985,13 +10878,13 @@ A whole data table in one element: the search when `searchable`, the table, its 
 | `label` | `string` | The name of the table for screen readers, when no heading names it. |
 | `loading` | `boolean` | Rows are on their way: the table says it is busy, and its pages wait. |
 | `name` | `string` | Sends the keys of the selected rows with a form, one field each under this name. |
+| `virtual` | `boolean \| { rowHeight?: number \| undefined; overscan?: number \| undefined; }` | All rows that match in one box that scrolls, with only those in view drawn: for many thousands of rows, in place of pages. Rows have one height, measured from the first one drawn; `rowHeight` is the guess before that. Not with `server`, which gives pages. |
 | `rows` (required) | `readonly Row[]` | All rows, in the order they came. Give a new array when they change, or change them in place in Vue. |
 | `rowKey` | `string \| ((row: Row) => string \| number)` | What tells the rows apart: the key of a field, or a function. Default: `id`, else the place of the row in `rows`. The selection keeps these keys: give one that stays when rows change. |
 | `selectable` | `boolean` | Shows a box to select each row, and one in the header for the rows of the page. |
 | `selected` | `readonly (string \| number)[]` | The keys of the selected rows, to control them: set them with the change handler. |
 | `defaultSelected` | `readonly (string \| number)[]` | The keys of the rows selected at first, when `selected` is not set. |
 | `server` | `DataTableServer` | The rows come from a server, already ordered, found, filtered and paged for the query, and are shown as they came. `total`: how many rows match, for numbered pages. `nextCursor`: for a server that pages with a cursor, that of the next page, or `null` on the last. |
-| `virtual` | `boolean \| { rowHeight?: number \| undefined; overscan?: number \| undefined; }` | All rows that match in one box that scrolls, with only those in view drawn: for many thousands of rows, in place of pages. Rows have one height, measured from the first one drawn; `rowHeight` is the guess before that. Not with `server`, which gives pages. |
 | `query` | `Partial<DataTableQuery>` | The query, to control it: set it with the change handler. |
 | `defaultQuery` | `Partial<DataTableQuery>` | The query at first, when `query` is not set: a sort, a page size, filters. |
 | `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
@@ -10040,13 +10933,13 @@ Holds the state. Renders a `<div>` around the table and what goes with it; witho
 | `label` | `string` | The name of the table for screen readers, when no heading names it. |
 | `loading` | `boolean` | Rows are on their way: the table says it is busy, and its pages wait. |
 | `name` | `string` | Sends the keys of the selected rows with a form, one field each under this name. |
+| `virtual` | `boolean \| { rowHeight?: number \| undefined; overscan?: number \| undefined; }` | All rows that match in one box that scrolls, with only those in view drawn: for many thousands of rows, in place of pages. Rows have one height, measured from the first one drawn; `rowHeight` is the guess before that. Not with `server`, which gives pages. |
 | `rows` (required) | `readonly Row[]` | All rows, in the order they came. Give a new array when they change, or change them in place in Vue. |
 | `rowKey` | `string \| ((row: Row) => string \| number)` | What tells the rows apart: the key of a field, or a function. Default: `id`, else the place of the row in `rows`. The selection keeps these keys: give one that stays when rows change. |
 | `selectable` | `boolean` | Shows a box to select each row, and one in the header for the rows of the page. |
 | `selected` | `readonly (string \| number)[]` | The keys of the selected rows, to control them: set them with the change handler. |
 | `defaultSelected` | `readonly (string \| number)[]` | The keys of the rows selected at first, when `selected` is not set. |
 | `server` | `DataTableServer` | The rows come from a server, already ordered, found, filtered and paged for the query, and are shown as they came. `total`: how many rows match, for numbered pages. `nextCursor`: for a server that pages with a cursor, that of the next page, or `null` on the last. |
-| `virtual` | `boolean \| { rowHeight?: number \| undefined; overscan?: number \| undefined; }` | All rows that match in one box that scrolls, with only those in view drawn: for many thousands of rows, in place of pages. Rows have one height, measured from the first one drawn; `rowHeight` is the guess before that. Not with `server`, which gives pages. |
 | `query` | `Partial<DataTableQuery>` | The query, to control it: set it with the change handler. |
 | `defaultQuery` | `Partial<DataTableQuery>` | The query at first, when `query` is not set: a sort, a page size, filters. |
 | `locale` | `string` | The language of the order of text. Default: the provider's, else `en-US`. |
@@ -10248,11 +11141,11 @@ The pages of the table: a `Pagination` on its state. Nothing while all rows fit 
 
 | Prop | Type | Description |
 |---|---|---|
-| `as` | `"nav"` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 | `label` | `string` | The name of the whole for screen readers. Default: the provider's texts, else `Pagination`. |
+| `disabled` | `boolean` | Nothing can be pressed, for example while a page loads. The focus stays. |
+| `as` | `"nav"` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
 | `linkAs` | `ElementType` | With `href`: the link of your router, which takes `href`. Default `a`. |
 | `href` | `string \| ((page: number) => string)` | Makes links instead of buttons, which search engines follow: `href="?page={page}"`, or a function. The address then decides the page: give it back as `page`. |
-| `disabled` | `boolean` | Nothing can be pressed, for example while a page loads. The focus stays. |
 | `defaultPage` | `number` | The page at first, when `page` is not set. Default 1. |
 | `siblings` | `number` | How many pages are shown on each side of the current one. Default 1. |
 | `boundaries` | `number` | How many pages are always shown at the start and at the end. Default 1. |
@@ -10900,7 +11793,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | Kit | [A ready look](https://shapeon.onlibs.dev/guide/kit) for every component in one CSS file: black and white, a dark mode and colour themes. Card, Tag, Skeleton and EmptyState, the components that are only looks. |
 | Dates as typed | A date keeps its shape and stays a real day while typed, in your own `format` |
 | 0.3 Table | [DataTable](https://shapeon.onlibs.dev/components/data-table) on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. A guide to [build your own kit](https://shapeon.onlibs.dev/guide/own-kit). |
-| On npm | 0.3.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core` and `@shapeon/kit` |
+| 0.4 Review | The components the review found missing first: [Accordion](https://shapeon.onlibs.dev/components/accordion) and [Slider](https://shapeon.onlibs.dev/components/slider). Virtual lists in Select, Combobox and MultiSelect. A security review with fuzz tests, the [adapter contract](https://shapeon.onlibs.dev/guide/adapters), and an [MCP server](https://shapeon.onlibs.dev/guide/ai#an-mcp-server) for AI assistants. |
+| On npm | 0.4.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -10908,17 +11802,18 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| Component review | Shapeon is compared with the big libraries: which components apps still miss, and whether the API leaves room for them. |
+| The rest of the review | Popover, Drawer, TimeInput and SegmentedControl: which of them come before the release candidate. |
+| Checks by hand | VoiceOver and NVDA on every component. |
+| Release candidate | The API as it will be in 1.0, used every day in real apps. |
 
 ## Later
 
 | Stage | What |
 |---|---|
-| More frameworks | Adapters on the same core, such as plain JavaScript and Angular. The core already runs without a framework, so a new adapter does not change it. |
+| More frameworks | Adapters on the adapter contract, first plain JavaScript (for pages from a server, such as Laravel Blade, with or without Alpine.js), then others such as Svelte, Solid and Angular. The core already runs without a framework, so a new adapter does not change it. |
 | 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
 | After 1.0 | The components that the review finds missing come in minor versions, 1.1, 1.2 and on: each one adds, and nothing breaks. |
-
-Also planned before 1.0: an MCP server for AI assistants (`@shapeon/mcp`), and checks with VoiceOver and NVDA by hand.
+| Figma kit | A Figma file with the same tokens and components as the kit, so that design and code speak one language. A plugin builds it from the kit's tokens: variables with light and dark modes, text styles, and each component with its variants and states. When a token changes, the plugin runs again and updates the file. It comes out free in the Figma Community, in a version after 1.0; which one is not set yet. |
 
 ## Before 1.0
 
@@ -10930,6 +11825,8 @@ Also planned before 1.0: an MCP server for AI assistants (`@shapeon/mcp`), and c
 - The whole public API has been read through once more: names, defaults, extra exports.
 - The keyboard, axe, server rendering, memory and size tests pass, and VoiceOver and NVDA have been checked by hand.
 - These docs and a guide for moving from 0.x are ready.
+- The security review is done, its findings are fixed, and the fuzz tests run with the others.
+- The adapter contract is documented, and the shared adapter tests pass for React and Vue.
 
 After 1.0, code that works keeps working until the next major version.
 
@@ -10944,6 +11841,18 @@ Source: https://shapeon.onlibs.dev/releases
 # Releases
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
+
+## 0.4.0
+
+- **Accordion**: sections that open and close under their headings, one at a time or several (`multiple`), one that stays open (`collapsible={false}`). Each trigger stands in a heading (`headingLevel`), the arrow keys, Home and End move between them, and only open content is drawn unless `keepMounted`.
+- **Slider**: a number, or a range of numbers, chosen by dragging a thumb or with the keys. A number gives one thumb, a list several, and the change handler gets back the shape it was given; `onValueChangeEnd` once at the end of a drag. In a Field and in a form, numbers in the language of the texts with `formatOptions`, the two thumbs of a range named "Minimum" and "Maximum" (Uzbek and Russian too), thumbs in place already in the server's HTML.
+- **Thousands of items**: Select, Combobox and MultiSelect take `virtual`, and draw only the items in view; the keyboard reaches every one, and screen readers hear where it stands among all.
+- **Safe against hostile input**: links that run code are refused (`javascript:`, `data:` and the others, however they are written), long text is cut where parsers read it, the words of a language come only for known groups, and the parsers of dates, numbers, masks and the query are fuzz tested. `SECURITY.md` says how to report a problem.
+- **An MCP server**: [`@shapeon/mcp`](https://shapeon.onlibs.dev/guide/ai#an-mcp-server) answers AI assistants about Shapeon from the docs of its own version, without the network.
+- **Write an adapter**: [a guide](https://shapeon.onlibs.dev/guide/adapters) to the contract of the core, with a framework-free example and the browser tests for any adapter.
+- **Update from 0.x**: [a guide](https://shapeon.onlibs.dev/guide/migrate) to the names that changed.
+
+To update: DatePicker and DateRangePicker take `previousLabel` for the button to the month before, as Pagination names it; `prevLabel` still works, says so once in development, and goes in 1.0.
 
 ## 0.3.1
 
