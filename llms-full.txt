@@ -4223,6 +4223,20 @@ The list needs a height of its own, such as the `max-height` that the [kit](http
 
 Esc, or focus leaving the input, puts the selected item's label back. Emptying the input clears the value (`null`). If your change handler refuses a pick, the old label stays.
 
+### Clearing the value
+
+`clearable` shows a button that empties the value and the text, while something is selected. It sits between the input and the button that opens the list, and is named by `clearLabel` (default: the provider's texts, `Clear`). A click closes the list if it is open, and the focus stays in the input. With `multiple` it takes out every tag. A disabled or read-only combobox shows no button.
+
+```tsx [React]
+<Combobox label="City" items={cities} value={city} onValueChange={setCity} clearable />
+```
+
+```vue [Vue]
+<Combobox v-model="city" label="City" :items="cities" clearable />
+```
+
+With the parts, put `ComboboxClearTrigger` in `ComboboxControl`, before `ComboboxTrigger`.
+
 ### Several values
 
 `multiple` makes the value a list. The picked items show as tags before the input, each with a button that takes it out, and the list stays open after a pick, with the input empty for the next search. A click on a picked item in the list takes it out again. Backspace in the empty input takes out the last tag. Search, results from a server and long lists work as with one value: a picked item stays a tag when the results leave it out.
@@ -4262,7 +4276,7 @@ Give `name`, and the form sends the selected item's `value` through a hidden inp
 | Backspace | With `multiple`, in the empty input: takes out the last tag. |
 | Tab | Closes the list and moves on. |
 
-The input is a `combobox`, and the list a `listbox`. Screen readers hear how many results there are, or that there are none, once typing stops (`resultsLabel`, `emptyLabel`). The visible "no results" text is hidden from them, so it is not read twice. The button next to the input opens the list and is not a tab stop.
+The input is a `combobox`, and the list a `listbox`. Screen readers hear how many results there are, or that there are none, once typing stops (`resultsLabel`, `emptyLabel`). The visible "no results" text is hidden from them, so it is not read twice. The button next to the input opens the list and is not a tab stop; nor is the clear button: emptying the input clears the value too, and with `multiple` Backspace takes out the tags.
 
 With `multiple`, the list is `aria-multiselectable` and picked items are `aria-selected`. Each tag's button is a tab stop before the input, named "Remove" and the tag's words. When a tag goes, the focus moves to the next tag's button, or to the input after the last one.
 
@@ -4276,7 +4290,7 @@ With `multiple`, the list is `aria-multiselectable` and picked items are `aria-s
 | `combobox-input` | `<input>` | `data-state`, `data-invalid` |
 | `tag`, `tag-label`, `tag-remove` | the tags of `multiple`, in the control before the input (see [Tag](https://shapeon.onlibs.dev/components/tag#styling)) | |
 | `combobox-trigger` | `<button>` | `data-state`, `data-disabled`, `data-readonly`, `data-invalid` |
-| `combobox-clear-trigger` | `<button>` | `data-invalid` |
+| `combobox-clear-trigger` | `<button>`, with `clearable` | `data-invalid`; `hidden` while nothing is selected, and in a disabled or read-only combobox |
 | `combobox-positioner` | `<div>` | |
 | `combobox-content` | `<div>`, the list | `data-state`, `data-empty`, `data-loading` |
 | `combobox-item` | `<div>` | `data-highlighted`, `data-state="checked"` / `"unchecked"`, `data-disabled` |
@@ -4333,6 +4347,7 @@ A whole combobox in one element. ARIA attributes, `tabIndex`, `autoFocus` and fo
 | `renderItem` | `(item: Item) => ReactNode` | Content of an item. Default: its label. |
 | `renderTag` | `(item: Item) => ReactNode` | Content of a tag of `multiple`. Default: the item's label. |
 | `renderLoading` | `() => ReactNode` | Shown in the list while results load, such as your spinner. Default: `loadingLabel`. |
+| `clearable` | `boolean` | Shows a button that empties the value, while something is selected. Its name is `clearLabel`. |
 
 Vue:
 
@@ -4373,6 +4388,7 @@ A whole combobox in one element. ARIA attributes, `tabindex`, `autofocus`, `@foc
 | `virtual` | `VirtualListOption` | Draws only the matches in view and a few around them, for lists of thousands. The list needs a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is the guess until an item is measured. Works when the list draws its items itself: the simple component, or `ComboboxContent` without children. |
 | `api` | `UseComboboxReturn<Item> \| ComboboxApi<Item, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
 | `label` | `string` | Leave it out inside a `Field`, which has its own. |
+| `clearable` | `boolean` | Shows a button that empties the value, while something is selected. Its name is `clearLabel`. |
 | `autofocus` | `boolean` | Focuses the input when the page opens. |
 | `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
 
@@ -5365,6 +5381,20 @@ const stay = ref<DateRange | null>(null)
 </template>
 ```
 
+### Clearing the value
+
+`clearable` shows a button that empties the value, while there is one: a day, a range, or half a range picked in the calendar. It sits before the button that opens the calendar, and is named by `clearLabel` (default: the provider's texts, `Clear`). A refused text goes with the value, and the focus goes to the (first) input. A disabled or read-only picker shows no button.
+
+```tsx [React]
+<DateRangePicker label="Period" value={period} onValueChange={setPeriod} clearable />
+```
+
+```vue [Vue]
+<DateRangePicker v-model="period" label="Period" clearable />
+```
+
+With the parts, put `DatePickerClearTrigger` in `DatePickerControl`, before `DatePickerTrigger`.
+
 ### The calendar
 
 The calendar shows the days of a month; the button with the month's name turns it to the months of a year, then the years of a decade. It closes once a day (or the end of a range) is chosen; `closeOnSelect` turns that off. `startOfWeek` sets the first day of a week: `0` for Sunday, `1` for Monday. By default it comes from `locale`: Sunday in `en-US`, Monday in `uz`, `ru` and most of Europe.
@@ -5445,6 +5475,7 @@ In the input:
 |---|---|
 | Enter | Reads the typed date. |
 | Alt + ↓ | Opens the calendar, as on the browser's own date input. |
+| Tab | Moves on: with `clearable` and a value, to the clear button, where Enter or Space empties the picker. |
 
 In the calendar:
 
@@ -5467,7 +5498,7 @@ The days are a `grid`, each cell named with its whole date. The two inputs of a 
 | `date-picker-control` | `<div>`, around the inputs and the button | `data-placeholder-shown`, `data-disabled`, `data-invalid` |
 | `date-picker-input` | `<input>` | `data-state`, `data-placeholder-shown`, `data-invalid`; `aria-invalid` while its typed day is not taken |
 | `date-picker-trigger` | `<button>` | `data-state`, `data-placement`, `data-disabled`, `data-invalid` |
-| `date-picker-clear-trigger` | `<button>` | `data-disabled` |
+| `date-picker-clear-trigger` | `<button>`, with `clearable` | `hidden` while there is no value, and in a disabled or read-only picker |
 | `date-picker-positioner` | `<div>` | |
 | `date-picker-content` | `<div>`, the calendar | `data-state`, `data-placement` |
 | `date-picker-view` | `<div>`, the calendar | `data-view="day"` / `"month"` / `"year"` |
@@ -5519,6 +5550,7 @@ A whole date picker in one element: a label, an input, a button and the calendar
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `api` | `UseDatePickerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `clearable` | `boolean` | Shows a button that empties the value, while there is one. Its name is `clearLabel`. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `prevTrigger` | `ReactNode` | What the button to the month before shows, such as an icon: `‹` when left out, nothing with `null`. |
 | `nextTrigger` | `ReactNode` | What the button to the month after shows, such as an icon: `›` when left out, nothing with `null`. |
@@ -5832,6 +5864,7 @@ A whole date range picker in one element: a label, two inputs, a button and the 
 | `required` | `boolean` | The browser does not send the form while there is no value. |
 | `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
 | `api` | `UseDateRangePickerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `clearable` | `boolean` | Shows a button that empties the value, while there is one. Its name is `clearLabel`. |
 | `label` | `ReactNode` | Leave it out inside a `Field`, which has its own. |
 | `prevTrigger` | `ReactNode` | What the button to the month before shows, such as an icon: `‹` when left out, nothing with `null`. |
 | `nextTrigger` | `ReactNode` | What the button to the month after shows, such as an icon: `›` when left out, nothing with `null`. |
@@ -11955,8 +11988,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | Dates as typed | A date keeps its shape and stays a real day while typed, in your own `format` |
 | 0.3 Table | [DataTable](https://shapeon.onlibs.dev/components/data-table) on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. A guide to [build your own kit](https://shapeon.onlibs.dev/guide/own-kit). |
 | 0.4 Review | The components the review found missing first: [Accordion](https://shapeon.onlibs.dev/components/accordion) and [Slider](https://shapeon.onlibs.dev/components/slider). Virtual lists in Select, Combobox and MultiSelect. A security review with fuzz tests, the [adapter contract](https://shapeon.onlibs.dev/guide/adapters), and an [MCP server](https://shapeon.onlibs.dev/guide/ai#an-mcp-server) for AI assistants. |
-| 0.5 The first app | What an app that used the kit every day asked for: a [Select](https://shapeon.onlibs.dev/components/select#clearing-the-choice) that clears, [tags](https://shapeon.onlibs.dev/components/tag#removable) that go, several values in a [Combobox](https://shapeon.onlibs.dev/components/combobox#several-values), a range of so many days, and typed days that cannot be chosen kept and marked. |
-| On npm | 0.5.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| 0.5 The first app | What an app that used the kit every day asked for: a [Select](https://shapeon.onlibs.dev/components/select#clearing-the-choice), a [Combobox](https://shapeon.onlibs.dev/components/combobox#clearing-the-value) and [date pickers](https://shapeon.onlibs.dev/components/date-picker#clearing-the-value) that clear, [tags](https://shapeon.onlibs.dev/components/tag#removable) that go, several values in a [Combobox](https://shapeon.onlibs.dev/components/combobox#several-values), a range of so many days, and typed days that cannot be chosen kept and marked. |
+| On npm | 0.5.1 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -12004,6 +12037,13 @@ Source: https://shapeon.onlibs.dev/releases
 # Releases
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
+
+## 0.5.1
+
+- **Combobox and dates clear**: `clearable` gives Combobox, DatePicker and DateRangePicker the button of Select that empties the value. It stands before the button that opens the list or the calendar and shows only while there is something to clear. A combobox loses its text with the value, a picker a typed day it refused; the focus goes to the input.
+- **No clear button that does nothing**: `ComboboxClearTrigger` and `DatePickerClearTrigger` hide in a disabled or read-only control, and in a combobox whose value has no item yet. The engine showed them there, though a click did nothing.
+
+Nothing to change in your code: update when you like.
 
 ## 0.5.0
 
