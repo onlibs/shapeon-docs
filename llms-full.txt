@@ -1690,6 +1690,59 @@ Any other assistant that takes MCP servers (Cursor, VS Code, Windsurf…), in it
 
 The server reads only the docs it carries and sends nothing anywhere.
 
+With the [plugin](#claude-code-the-plugin) below, Claude Code gets this server together with the skill: there is no need to add it as well.
+
+## A skill
+
+The docs and the server tell an assistant what Shapeon has. The skill tells it how to write Shapeon code: look a component up before using it, import it from its own entry point, give every control a `name` and a label, keep a value in `value` and `onValueChange`, and style the parts through `data-shapeon`. It is one file, [`skills/shapeon/SKILL.md`](https://github.com/onlibs/shapeon/blob/main/skills/shapeon/SKILL.md), in the open [Agent Skills](https://agentskills.io) format. An assistant keeps only its one-line description in mind, and reads the rest when it works with Shapeon.
+
+The branch `main` always has the skill of the newest release on npm.
+
+### Claude Code: the plugin
+
+The plugin brings the skill and the MCP server in one step. It runs the server of its own release, so the skill and the docs it reads always match. In Claude Code:
+
+```sh
+/plugin marketplace add onlibs/shapeon
+/plugin install shapeon@shapeon
+```
+
+Or from a terminal:
+
+```sh
+claude plugin marketplace add onlibs/shapeon
+claude plugin install shapeon@shapeon
+```
+
+After a new release, `claude plugin marketplace update shapeon` and then `claude plugin update shapeon@shapeon` bring its skill.
+
+### Any assistant: the `skills` tool
+
+[`skills`](https://github.com/vercel-labs/skills) finds the skill in this repository and puts it where your assistant reads skills, for Claude Code, Codex, Cursor and many others:
+
+```sh
+npx skills add onlibs/shapeon
+```
+
+`-a claude-code` picks one assistant. The tool sends anonymous usage data to its makers; `DISABLE_TELEMETRY=1` before the command turns that off.
+
+### By hand
+
+Copy the file into the folder your assistant reads skills from:
+
+| Assistant | Folder in your project |
+|---|---|
+| Claude Code | `.claude/skills/shapeon/` |
+| Codex, Gemini CLI, GitHub Copilot | `.agents/skills/shapeon/` |
+
+```sh
+mkdir -p .claude/skills/shapeon
+curl -fsSL https://raw.githubusercontent.com/onlibs/shapeon/main/skills/shapeon/SKILL.md \
+  -o .claude/skills/shapeon/SKILL.md
+```
+
+A copy by hand does not update itself: copy it again after you update Shapeon.
+
 ---
 
 Source: https://shapeon.onlibs.dev/guide/migrate
@@ -1746,6 +1799,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [NumberInput](https://shapeon.onlibs.dev/components/number-input) | `number-input` | A number, with limits and formatting. |
 | [Slider](https://shapeon.onlibs.dev/components/slider) | `slider` | A number or a range, dragged along a track. |
 | [MaskInput](https://shapeon.onlibs.dev/components/mask-input) | `mask-input` | Text in a fixed shape: a phone, a card. |
+| [PasswordInput](https://shapeon.onlibs.dev/components/password-input) | `password-input` | A password, with a button that shows it as text. |
 | [PinInput](https://shapeon.onlibs.dev/components/pin-input) | `pin-input` | A code in boxes, such as one from an SMS. |
 | [FileUpload](https://shapeon.onlibs.dev/components/file-upload) | `file-upload` | Files dropped on a zone or picked. |
 
@@ -1755,7 +1809,9 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 |---|---|---|
 | [Dialog](https://shapeon.onlibs.dev/components/dialog) | `dialog` | A window over the page. |
 | [ConfirmDialog](https://shapeon.onlibs.dev/components/confirm-dialog) | `confirm-dialog` | A question before an action, waiting for its work. |
+| [Drawer](https://shapeon.onlibs.dev/components/drawer) | `drawer` | A panel that slides in from an edge of the screen. |
 | [Menu](https://shapeon.onlibs.dev/components/menu) | `menu` | A list of actions, with nested menus. |
+| [Popover](https://shapeon.onlibs.dev/components/popover) | `popover` | A panel next to a button, with things to read or to use. |
 | [Tooltip](https://shapeon.onlibs.dev/components/tooltip) | `tooltip` | A short hint on hover and focus. |
 
 ## Messages
@@ -1773,6 +1829,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Accordion](https://shapeon.onlibs.dev/components/accordion) | `accordion` | Sections that open and close under their headings. |
 | [Pagination](https://shapeon.onlibs.dev/components/pagination) | `pagination` | Pages of a long list, with links for search engines. |
 | [Breadcrumbs](https://shapeon.onlibs.dev/components/breadcrumbs) | `breadcrumbs` | Where the page is in the site. |
+| [Steps](https://shapeon.onlibs.dev/components/steps) | `steps` | The steps of a longer task, such as a checkout. |
 | [Avatar](https://shapeon.onlibs.dev/components/avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](https://shapeon.onlibs.dev/components/progress) | `progress` | How much of a task is done. |
 | [DataTable](https://shapeon.onlibs.dev/components/data-table) | `data-table` | Rows ordered, searched, filtered and on pages. |
@@ -6878,6 +6935,207 @@ The mask input without components: bind the attributes to your own inputs with `
 
 ---
 
+Source: https://shapeon.onlibs.dev/components/password-input
+
+# PasswordInput
+
+A password input with a button that shows it as text.
+
+React:
+
+```tsx
+import { Field } from '@shapeon/react/field'
+import { PasswordInput } from '@shapeon/react/password-input'
+
+export function NewPassword() {
+  return (
+    <Field label="New password" description="At least 8 characters.">
+      <PasswordInput name="password" autoComplete="new-password" minLength={8} required />
+    </Field>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Field } from '@shapeon/vue/field'
+import { PasswordInput } from '@shapeon/vue/password-input'
+</script>
+
+<template>
+  <Field label="New password" description="At least 8 characters.">
+    <PasswordInput name="password" autocomplete="new-password" :minlength="8" required />
+  </Field>
+</template>
+```
+
+## When to use
+
+Use `PasswordInput` wherever a password is typed: signing in, making a new one, confirming an action. Seeing what was typed helps on a phone and with long passwords; the button lets people check it without typing it twice.
+
+## Examples
+
+### The simple form
+
+The simple `PasswordInput` is written as its `<input>`: `name`, `value`, `defaultValue`, `onValueChange` (`v-model` in Vue), `required`, `minLength` and the other attributes go to the input, as with an [Input](https://shapeon.onlibs.dev/components/input). Its name comes from a `Field`; outside one, give it an `aria-label`.
+
+`autoComplete` is `current-password` unless you give `new-password`, for a password that is being made: password managers then offer to fill it in, or to make one up.
+
+### Showing it from code
+
+`visible` and `onVisibleChange` (`v-model:visible` in Vue) control whether it shows as text; `defaultVisible` sets it at first.
+
+### Your own button
+
+In the parts, `PasswordInputToggle` is the button. Left empty, the kit draws an eye, crossed out while the password shows; give it your own icon as its content. Its name comes from the texts, so an icon needs nothing more.
+
+```tsx [React]
+<PasswordInputRoot>
+  <PasswordInputInput name="password" />
+  <PasswordInputToggle>
+    <EyeIcon />
+  </PasswordInputToggle>
+</PasswordInputRoot>
+```
+
+```vue [Vue]
+<PasswordInputRoot>
+  <PasswordInputInput name="password" />
+  <PasswordInputToggle>
+    <EyeIcon />
+  </PasswordInputToggle>
+</PasswordInputRoot>
+```
+
+### Safety
+
+- The password is hidden again when its form is sent or reset, so it does not stay on the screen.
+- It has `spellcheck="false"`: a browser that checks spelling online does not get the text while it shows. It has no capital at its start and no corrections either.
+- Showing it only changes the `type` of the input: the value stays in the input, as typed.
+
+## Accessibility
+
+| Key | Does |
+|---|---|
+| Tab | From the input to its button. |
+| Enter, Space | On the button: shows or hides the password; focus stays on the button. |
+
+The button is named "Show password" or "Hide password" in the language of the texts (`uz`: "Parolni ko‘rsatish", "Parolni yashirish"; `ru`: "Показать пароль", "Скрыть пароль") and points at the input with `aria-controls`. A click with the pointer leaves the focus in the input, so typing goes on.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `password-input-root` | `<div>` | `data-state="visible"` / `"hidden"`, `data-disabled` |
+| `password-input-input` | `<input>`, also `input` | `data-state`, `data-invalid`, `data-disabled` |
+| `password-input-toggle` | `<button>` | `data-state` |
+
+## API
+
+### PasswordInput
+
+React:
+
+A whole password input in one element, written as its input: every other attribute goes to the `<input>`. Its name comes from a `Field`; outside one, give it an `aria-label`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `value` | `string \| number \| null` | Set it together with `onValueChange` to control the input. `null` is an empty text. |
+| `defaultValue` | `string \| number` | The text at first, when `value` is not set. A form reset returns to it. |
+| `onValueChange` | `(value: string, event: ChangeEvent<HTMLInputElement>) => void` | Called with the text on every change. `onChange` works as on a plain `<input>`. |
+| `onVisibleChange` | `(visible: boolean) => void` | Called when the password is shown or hidden. |
+| `visible` | `boolean` | Whether the password shows as text. Set it together with the change handler to control it. |
+| `defaultVisible` | `boolean` | Shown as text at first, when `visible` is not set. Default false. |
+| `id` | `string` | Id of the input, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `disabled` | `boolean` | Takes no input, and the button does nothing. Inside a `Field` the field can set it. |
+| `api` | `UsePasswordInputReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### PasswordInputRoot
+
+React:
+
+Holds the state. Renders a `<div>` around the input and its button.
+
+| Prop | Type | Description |
+|---|---|---|
+| `onVisibleChange` | `(visible: boolean) => void` | Called when the password is shown or hidden. |
+| `visible` | `boolean` | Whether the password shows as text. Set it together with the change handler to control it. |
+| `defaultVisible` | `boolean` | Shown as text at first, when `visible` is not set. Default false. |
+| `id` | `string` | Id of the input, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `disabled` | `boolean` | Takes no input, and the button does nothing. Inside a `Field` the field can set it. |
+| `api` | `UsePasswordInputReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### PasswordInputInput
+
+React:
+
+The input. Works as an `Input`: `value`, `defaultValue`, `onValueChange`. `autoComplete` is `current-password` unless you give `new-password`, for a password that is being made.
+
+| Prop | Type | Description |
+|---|---|---|
+| `value` | `string \| number \| null` | Set it together with `onValueChange` to control the input. `null` is an empty text. |
+| `defaultValue` | `string \| number` | The text at first, when `value` is not set. A form reset returns to it. |
+| `onValueChange` | `(value: string, event: ChangeEvent<HTMLInputElement>) => void` | Called with the text on every change. `onChange` works as on a plain `<input>`. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### PasswordInputToggle
+
+React:
+
+Shows the password as text, or hides it. Its name says which. Empty, the kit draws an eye.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### usePasswordInput
+
+React:
+
+The password input without components: spread the attributes on your own elements. To hide the password when its form is sent, call `hideOnFormEnd` from `@shapeon/core` with the input.
+
+| Returns | Type | Description |
+|---|---|---|
+| `visible` (required) | `boolean` | Whether the password shows as text. |
+| `setVisible` (required) | `(visible: boolean) => void` | Shows the password as text, or hides it. |
+| `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
+| `getInputProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your input element. |
+| `getToggleProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your toggle element. |
+
+Vue:
+
+The password input without components: bind the attributes to your own elements with `v-bind`. To hide the password when its form is sent, call `hideOnFormEnd` from `@shapeon/core` with the input.
+
+| Returns | Type | Description |
+|---|---|---|
+| `visible` (required) | `boolean` | Whether the password shows as text. |
+| `setVisible` (required) | `(visible: boolean) => void` | Shows the password as text, or hides it. |
+| `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
+| `getInputProps` (required) | `() => HTMLAttributes` | Attributes for your input element. |
+| `getToggleProps` (required) | `() => HTMLAttributes` | Attributes for your toggle element. |
+
+---
+
 Source: https://shapeon.onlibs.dev/components/pin-input
 
 # PinInput
@@ -8087,6 +8345,285 @@ Not in Vue.
 
 ---
 
+Source: https://shapeon.onlibs.dev/components/drawer
+
+# Drawer
+
+A panel that slides in from an edge of the screen.
+
+React:
+
+```tsx
+import { Drawer, DrawerClose } from '@shapeon/react/drawer'
+
+export function OrderDetails() {
+  return (
+    <Drawer trigger="Order 1024" title="Order 1024" description="Paid, not shipped yet.">
+      <p>Two items, to be delivered in Tashkent.</p>
+      <DrawerClose>Close</DrawerClose>
+    </Drawer>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Drawer, DrawerClose } from '@shapeon/vue/drawer'
+</script>
+
+<template>
+  <Drawer trigger="Order 1024" title="Order 1024" description="Paid, not shipped yet.">
+    <p>Two items, to be delivered in Tashkent.</p>
+    <DrawerClose>Close</DrawerClose>
+  </Drawer>
+</template>
+```
+
+## When to use
+
+Use `Drawer` for details or a form that belong next to the page: the record of a row in a table, filters, a menu on a small screen. It leaves the page in sight at its side. For a short task in the middle of the screen, use a [Dialog](https://shapeon.onlibs.dev/components/dialog); for a few controls next to a button, a [Popover](https://shapeon.onlibs.dev/components/popover).
+
+## Examples
+
+### Side
+
+`side` is the edge it comes from: `end` (the default, at the right of a left-to-right page), `start`, `top` or `bottom`. `start` and `end` follow the direction of the text (`dir`, or that of `<html>`), so they swap places on a right-to-left page. From the `bottom` it is a sheet, as on phones.
+
+### Opening from code
+
+`trigger` gives the drawer its own button. Leave it out and open the drawer with `open` and `onOpenChange` (`v-model:open` in Vue):
+
+```tsx [React]
+<Drawer open={open} onOpenChange={setOpen} title={order.name}>
+  <OrderForm order={order} />
+</Drawer>
+```
+
+```vue [Vue]
+<Drawer v-model:open="open" :title="order.name">
+  <OrderForm :order="order" />
+</Drawer>
+```
+
+`DrawerClose` closes it; `event.preventDefault()` in its click handler keeps it open. In the parts, `DrawerBackdrop` is the shade behind a modal drawer and `DrawerTrigger` takes `as`. With `role="alertdialog"`, for a question that must be answered, a click outside does not close it.
+
+### Swipe
+
+On a touch screen a swipe back to its edge closes the drawer, and a short one lets it go back in place. An app that controls `open` and keeps it open after a swipe, for unsaved changes, gets it back in place too. A mouse can drag it too, from a place without text: on a text it selects. Fields, sliders and areas that scroll inside take their own gestures.
+
+### Focus
+
+Focus goes to the first element inside that can take it, or to `initialFocus`. When the drawer closes it goes back to the element that had it before, or to `finalFocus`. The app hears of the close once, when it is asked for, even though the panel stays on the page until its animation ends.
+
+### Not modal
+
+`modal={false}` leaves the page usable beside the drawer: no focus trap, no shade, the page scrolls and screen readers still reach it. A click outside still closes it, unless `closeOnInteractOutside={false}`.
+
+## Accessibility
+
+| Key | Does |
+|---|---|
+| Tab, Shift + Tab | Moves through the drawer; focus stays inside while a modal drawer is open. |
+| Esc | Closes the drawer (unless `closeOnEscape={false}`). |
+
+The content is a `dialog` named by its title and described by its description; without a title, give it an `aria-label`. The page behind is hidden from screen readers while a modal drawer is open.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `drawer-trigger` | `<button>` | `data-state="open"` / `"closed"` |
+| `drawer-backdrop` | `<div>` | `data-state`, `data-swiping` |
+| `drawer-positioner` | `<div>`, the full-screen layer that places the content | `data-swipe-direction` |
+| `drawer-content` | `<div>` | `data-state`, `data-swipe-direction`, `data-swiping`, `data-dragging` |
+| `drawer-title` | `<h2>` | |
+| `drawer-description` | `<p>` | |
+| `drawer-close` | `<button>` | |
+
+`data-swipe-direction` is the way a swipe closes it, on the screen: `left`, `right`, `up` or `down`. A closing drawer keeps `data-state="closed"` until its CSS animation ends, so it can slide out. While a finger moves it, the content's `transform` follows, and the backdrop has `--drawer-swipe-progress`, from 0 to 1.
+
+## API
+
+### Drawer
+
+React:
+
+A whole drawer in one element. Other attributes, such as `className`, go to the panel.
+
+| Prop | Type | Description |
+|---|---|---|
+| `children` | `ReactNode` | The parts: the trigger, the content and the rest. |
+| `onOpenChange` | `(open: boolean) => void` | Called when it opens or closes. |
+| `open` | `boolean` | Whether the drawer is open. Set it together with the change handler to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `side` | `DrawerSide` | The edge it comes from. Default `end`: at the right of a left-to-right page. |
+| `modal` | `boolean` | Blocks the page behind: focus stays inside, the page does not scroll and screen readers do not leave it. Default true. |
+| `role` | `"dialog" \| "alertdialog"` | `alertdialog` for a question that must be answered. |
+| `closeOnEscape` | `boolean` | Default true. |
+| `closeOnInteractOutside` | `boolean` | Close on a click or focus outside. Default true, false for `alertdialog`. |
+| `initialFocus` | `() => HTMLElement \| null` | The element that gets focus on opening. Default: the first one that can have it. |
+| `finalFocus` | `() => HTMLElement \| null` | The element that gets focus on closing. Default: the one that had it before. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text: where `start` and `end` are. Default: that of `<html>`. |
+| `api` | `UseDrawerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `trigger` | `ReactNode` | Content of the button that opens the drawer. Leave it out to open with `open`. |
+| `title` (required) | `ReactNode` | The heading of the panel; it names it for screen readers. |
+| `description` | `ReactNode` | The text under the title; screen readers read it when the drawer opens. |
+
+Vue:
+
+Not in Vue.
+
+### DrawerRoot
+
+React:
+
+Holds the state. Renders no element.
+
+| Prop | Type | Description |
+|---|---|---|
+| `children` | `ReactNode` | The parts: the trigger, the content and the rest. |
+| `onOpenChange` | `(open: boolean) => void` | Called when it opens or closes. |
+| `open` | `boolean` | Whether the drawer is open. Set it together with the change handler to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `side` | `DrawerSide` | The edge it comes from. Default `end`: at the right of a left-to-right page. |
+| `modal` | `boolean` | Blocks the page behind: focus stays inside, the page does not scroll and screen readers do not leave it. Default true. |
+| `role` | `"dialog" \| "alertdialog"` | `alertdialog` for a question that must be answered. |
+| `closeOnEscape` | `boolean` | Default true. |
+| `closeOnInteractOutside` | `boolean` | Close on a click or focus outside. Default true, false for `alertdialog`. |
+| `initialFocus` | `() => HTMLElement \| null` | The element that gets focus on opening. Default: the first one that can have it. |
+| `finalFocus` | `() => HTMLElement \| null` | The element that gets focus on closing. Default: the one that had it before. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text: where `start` and `end` are. Default: that of `<html>`. |
+| `api` | `UseDrawerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+
+Vue:
+
+Not in Vue.
+
+### DrawerTrigger
+
+React:
+
+Opens the drawer. `as={Button}` draws it as your button.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DrawerBackdrop
+
+React:
+
+The layer between the page and the drawer. Only with a modal drawer.
+
+| Prop | Type | Description |
+|---|---|---|
+| `portal` | `PortalTarget` | Default true: rendered at the end of `<body>`, above everything. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DrawerContent
+
+React:
+
+The panel. On the page only while the drawer is open.
+
+| Prop | Type | Description |
+|---|---|---|
+| `portal` | `PortalTarget` | Default true: rendered at the end of `<body>`, so no container cuts it off. |
+| `positionerProps` | `HTMLAttributes<HTMLDivElement>` | Attributes of the element around the popup, which gives it its place. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DrawerTitle
+
+React:
+
+The name of the panel for screen readers. Without it, give `DrawerContent` an `aria-label`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DrawerDescription
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### DrawerClose
+
+React:
+
+Closes the drawer. `event.preventDefault()` in its click handler keeps it open.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### useDrawer
+
+React:
+
+The drawer without components: spread the attributes on your own elements.
+
+| Returns | Type | Description |
+|---|---|---|
+| `open` (required) | `boolean` | Whether the drawer is open. |
+| `modal` (required) | `boolean` | Whether it blocks the page behind; only then is there a backdrop. |
+| `setOpen` (required) | `(open: boolean) => void` | Opens or closes the drawer. |
+| `getTriggerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your trigger element. |
+| `getBackdropProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your backdrop element. |
+| `getPositionerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your positioner element. |
+| `getContentProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your content element. |
+| `getTitleProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your title element. |
+| `getDescriptionProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your description element. |
+| `getCloseProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your close element. |
+
+Vue:
+
+The drawer without components: bind the attributes to your own elements with `v-bind`.
+
+| Returns | Type | Description |
+|---|---|---|
+| `open` (required) | `boolean` | Whether the drawer is open. |
+| `modal` (required) | `boolean` | Whether it blocks the page behind; only then is there a backdrop. |
+| `setOpen` (required) | `(open: boolean) => void` | Opens or closes the drawer. |
+| `getTriggerProps` (required) | `() => HTMLAttributes` | Attributes for your trigger element. |
+| `getBackdropProps` (required) | `() => HTMLAttributes` | Attributes for your backdrop element. |
+| `getPositionerProps` (required) | `() => HTMLAttributes` | Attributes for your positioner element. |
+| `getContentProps` (required) | `() => HTMLAttributes` | Attributes for your content element. |
+| `getTitleProps` (required) | `() => HTMLAttributes` | Attributes for your title element. |
+| `getDescriptionProps` (required) | `() => HTMLAttributes` | Attributes for your description element. |
+| `getCloseProps` (required) | `() => HTMLAttributes` | Attributes for your close element. |
+
+---
+
 Source: https://shapeon.onlibs.dev/components/menu
 
 # Menu
@@ -8498,6 +9035,276 @@ The menu without components: bind the attributes to your own elements with `v-bi
 | `getGroupProps` (required) | `(key: string) => HTMLAttributes` | Attributes for your group element. |
 | `getGroupLabelProps` (required) | `(key: string) => HTMLAttributes` | Attributes for your group-label element. |
 | `getSeparatorProps` (required) | `() => HTMLAttributes` | Attributes for your separator element. |
+
+---
+
+Source: https://shapeon.onlibs.dev/components/popover
+
+# Popover
+
+A panel next to a button, with things to read or to use.
+
+React:
+
+```tsx
+import { Checkbox } from '@shapeon/react/checkbox'
+import { Popover, PopoverClose } from '@shapeon/react/popover'
+
+export function Filters() {
+  return (
+    <Popover trigger="Filters" title="Filters" description="Show only these orders.">
+      <Checkbox defaultChecked>Paid</Checkbox>
+      <Checkbox>Shipped</Checkbox>
+      <PopoverClose>Apply</PopoverClose>
+    </Popover>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Checkbox } from '@shapeon/vue/checkbox'
+import { Popover, PopoverClose } from '@shapeon/vue/popover'
+</script>
+
+<template>
+  <Popover trigger="Filters" title="Filters" description="Show only these orders.">
+    <Checkbox default-checked>Paid</Checkbox>
+    <Checkbox>Shipped</Checkbox>
+    <PopoverClose>Apply</PopoverClose>
+  </Popover>
+</template>
+```
+
+## When to use
+
+Use `Popover` for a few controls or a short text that belong to one button: filters, a share link, the details of a row. The page stays usable around it. For plain text on hover, use a [Tooltip](https://shapeon.onlibs.dev/components/tooltip); for a list of actions, a [Menu](https://shapeon.onlibs.dev/components/menu); for a task that needs the whole attention, a [Dialog](https://shapeon.onlibs.dev/components/dialog).
+
+## Examples
+
+### Opening from code
+
+`trigger` gives the popover its own button. Leave it out, put a `PopoverTrigger` where you need it, and open it from your state with `open` and `onOpenChange` (`v-model:open` in Vue):
+
+```tsx [React]
+<PopoverRoot open={open} onOpenChange={setOpen}>
+  <PopoverTrigger as={Button}>Share</PopoverTrigger>
+  <PopoverContent aria-label="Share">
+    <a href={link}>Open the link</a>
+  </PopoverContent>
+</PopoverRoot>
+```
+
+```vue [Vue]
+<PopoverRoot v-model:open="open">
+  <PopoverTrigger :as="Button">Share</PopoverTrigger>
+  <PopoverContent aria-label="Share">
+    <a :href="link">Open the link</a>
+  </PopoverContent>
+</PopoverRoot>
+```
+
+`PopoverClose` closes it. Its words name it for screen readers; a button with only an icon needs an `aria-label`.
+
+### Place
+
+`placement` and `offset` set where it stands next to the trigger. It flips when there is no room. In the kit its height stays within the screen, and the content scrolls.
+
+### Focus
+
+Focus goes to the first element inside that can take it, or to `initialFocus`. When it closes it goes back to the trigger, or to `finalFocus`; but a click on a field or a button outside, or Tab out of the panel, leaves it where the user put it. The panel is rendered at the end of `<body>`, but Tab keeps the order of the page: from the trigger into the panel, and from its last element to what follows the trigger. Focus leaving the panel closes it.
+
+### Modal
+
+`modal` keeps focus inside, stops the page from scrolling and hides the rest from screen readers until it closes, like a dialog next to its button.
+
+### With a tooltip
+
+The trigger can have a hint too: `<Tooltip as={PopoverTrigger} content="…">`.
+
+## Accessibility
+
+| Key | Does |
+|---|---|
+| Enter, Space | On the trigger: opens or closes the popover. |
+| Tab, Shift + Tab | Moves through the panel, then on to the page. With `modal`, focus stays inside. |
+| Esc | Closes it (unless `closeOnEscape={false}`). |
+
+The trigger has `aria-haspopup="dialog"` and `aria-expanded`. The content is a `dialog` named by its title and described by its description; without a title, give it an `aria-label`.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `popover-trigger` | `<button>` | `data-state="open"` / `"closed"`, `data-placement`, `data-side` |
+| `popover-positioner` | `<div>` | |
+| `popover-content` | `<div>` | `data-state`, `data-placement`, `data-side` |
+| `popover-title` | `<h2>` | |
+| `popover-description` | `<p>` | |
+| `popover-close` | `<button>` | |
+
+A closing popover keeps `data-state="closed"` until its CSS animation ends, so it can fade out. Its height is limited by `--shapeon-available-height`, the room left on the screen.
+
+## API
+
+### Popover
+
+React:
+
+A whole popover in one element. Other attributes, such as `className`, go to the panel. Without a `title`, give it an `aria-label`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `children` | `ReactNode` | The parts: the trigger, the content and the rest. |
+| `onOpenChange` | `(open: boolean) => void` | Called when it opens or closes. |
+| `placement` | `Placement` | Default `bottom`. |
+| `modal` | `boolean` | Blocks the page behind: focus stays inside, the page does not scroll and screen readers do not leave it. Default false. |
+| `closeOnEscape` | `boolean` | Default true. |
+| `closeOnInteractOutside` | `boolean` | Close on a click or focus outside. Default true. |
+| `initialFocus` | `() => HTMLElement \| null` | The element that gets focus on opening. Default: the first one that can have it. |
+| `finalFocus` | `() => HTMLElement \| null` | The element that gets focus on closing. Default: the trigger. |
+| `open` | `boolean` | Whether it is open. Set it together with `onOpenChange` to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UsePopoverReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `trigger` | `ReactNode` | Content of the button that opens the popover. Leave it out to open with `open`. |
+| `title` | `ReactNode` | The heading of the panel; it names the panel for screen readers. |
+| `description` | `ReactNode` | The text under the title; screen readers read it when the panel opens. |
+
+Vue:
+
+Not in Vue.
+
+### PopoverRoot
+
+React:
+
+Holds the state. Renders no element.
+
+| Prop | Type | Description |
+|---|---|---|
+| `children` | `ReactNode` | The parts: the trigger, the content and the rest. |
+| `onOpenChange` | `(open: boolean) => void` | Called when it opens or closes. |
+| `placement` | `Placement` | Default `bottom`. |
+| `modal` | `boolean` | Blocks the page behind: focus stays inside, the page does not scroll and screen readers do not leave it. Default false. |
+| `closeOnEscape` | `boolean` | Default true. |
+| `closeOnInteractOutside` | `boolean` | Close on a click or focus outside. Default true. |
+| `initialFocus` | `() => HTMLElement \| null` | The element that gets focus on opening. Default: the first one that can have it. |
+| `finalFocus` | `() => HTMLElement \| null` | The element that gets focus on closing. Default: the trigger. |
+| `open` | `boolean` | Whether it is open. Set it together with `onOpenChange` to control it. |
+| `defaultOpen` | `boolean` | Open at first, when `open` is not set. |
+| `offset` | `number` | Space between the trigger and the popup, in pixels. Default 8. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UsePopoverReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+
+Vue:
+
+Not in Vue.
+
+### PopoverTrigger
+
+React:
+
+Opens and closes the popover. `as={Button}` draws it as your button.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### PopoverContent
+
+React:
+
+The panel. On the page only while the popover is open.
+
+| Prop | Type | Description |
+|---|---|---|
+| `portal` | `PortalTarget` | Default true: rendered at the end of `<body>`, so no container cuts it off. |
+| `positionerProps` | `HTMLAttributes<HTMLDivElement>` | Attributes of the element around the popup, which gives it its place. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### PopoverTitle
+
+React:
+
+The name of the panel for screen readers. Without it, give `PopoverContent` an `aria-label`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### PopoverDescription
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### PopoverClose
+
+React:
+
+Closes the popover. `event.preventDefault()` in its click handler keeps it open. A button with only an icon needs an `aria-label`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### usePopover
+
+React:
+
+The popover without components: spread the attributes on your own elements.
+
+| Returns | Type | Description |
+|---|---|---|
+| `open` (required) | `boolean` | Whether the popover is open. |
+| `setOpen` (required) | `(open: boolean) => void` | Opens or closes the popover. |
+| `getTriggerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your trigger element. |
+| `getPositionerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your positioner element. |
+| `getContentProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your content element. |
+| `getTitleProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your title element. |
+| `getDescriptionProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your description element. |
+| `getCloseProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your close element. |
+
+Vue:
+
+The popover without components: bind the attributes to your own elements with `v-bind`.
+
+| Returns | Type | Description |
+|---|---|---|
+| `open` (required) | `boolean` | Whether the popover is open. |
+| `setOpen` (required) | `(open: boolean) => void` | Opens or closes the popover. |
+| `getTriggerProps` (required) | `() => HTMLAttributes` | Attributes for your trigger element. |
+| `getPositionerProps` (required) | `() => HTMLAttributes` | Attributes for your positioner element. |
+| `getContentProps` (required) | `() => HTMLAttributes` | Attributes for your content element. |
+| `getTitleProps` (required) | `() => HTMLAttributes` | Attributes for your title element. |
+| `getDescriptionProps` (required) | `() => HTMLAttributes` | Attributes for your description element. |
+| `getCloseProps` (required) | `() => HTMLAttributes` | Attributes for your close element. |
 
 ---
 
@@ -10043,6 +10850,361 @@ Breadcrumbs without components: bind the attributes to your own elements with `v
 | `getItemProps` (required) | `() => HTMLAttributes` | Attributes for your item element. |
 | `getLinkProps` (required) | `(options: BreadcrumbsLinkOptions) => HTMLAttributes` | A link, or text when `href` is empty. |
 | `getSeparatorProps` (required) | `() => HTMLAttributes` | Drawn between the steps and not read: the list already says that they are steps. |
+
+---
+
+Source: https://shapeon.onlibs.dev/components/steps
+
+# Steps
+
+The steps of a longer task: where you are, what is done, what is ahead.
+
+React:
+
+```tsx
+import { Field } from '@shapeon/react/field'
+import { Input } from '@shapeon/react/input'
+import { Steps } from '@shapeon/react/steps'
+
+export function Checkout() {
+  return (
+    <Steps
+      aria-label="Checkout"
+      completed="Thank you: the order is placed."
+      items={[
+        {
+          label: 'Address',
+          description: 'Where to send it',
+          content: (
+            <Field label="Street">
+              <Input name="street" />
+            </Field>
+          ),
+        },
+        { label: 'Delivery', content: 'A courier brings it tomorrow.' },
+        { label: 'Payment', content: 'Pay on delivery, in cash or by card.' },
+      ]}
+    />
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Field } from '@shapeon/vue/field'
+import { Input } from '@shapeon/vue/input'
+import { Steps } from '@shapeon/vue/steps'
+
+const items = [
+  { label: 'Address', description: 'Where to send it' },
+  { label: 'Delivery', content: 'A courier brings it tomorrow.' },
+  { label: 'Payment', content: 'Pay on delivery, in cash or by card.' },
+]
+</script>
+
+<template>
+  <Steps aria-label="Checkout" completed="Thank you: the order is placed." :items="items">
+    <template #content="{ item, index }">
+      <Field v-if="index === 0" label="Street">
+        <Input name="street" />
+      </Field>
+      <template v-else>{{ item.content }}</template>
+    </template>
+  </Steps>
+</template>
+```
+
+## When to use
+
+Use `Steps` for a task that is easier in parts done one after another: a checkout, signing up, a long form. For views that people switch between freely, use [Tabs](https://shapeon.onlibs.dev/components/tabs); for the place of a page in the site, [Breadcrumbs](https://shapeon.onlibs.dev/components/breadcrumbs).
+
+## Examples
+
+### The simple form
+
+`items` are the steps, in order: `label`, an optional `description`, and the `content` that shows while the step is open (in Vue the `content` slot gets `item` and `index`). Back and next buttons come under them; `actions={false}` leaves them out, for your own. `completed` shows once every step is done. `aria-label` names the list; without it, it is "Steps" in the language of the texts.
+
+### Its step from the app
+
+`step` and `onStepChange` (`v-model` in Vue) control the open step, from 0; `defaultStep` sets it at first. The number of steps means that every one is done. A step below 0 opens the first one, one past the end means every step is done, a fraction is rounded down and anything that is not a number opens the first, so a value from a URL cannot break it. When `items` get fewer than the open step, every step is done, and `onStepChange` says so.
+
+Check a step before going on in your own handler: give the buttons out with `actions={false}`, and call `setStep` or `goToNext` from `useSteps` (or set `step`) when the step is valid.
+
+### In order, or not
+
+By default the steps are done in order: those ahead open only with the next button, and those done can always be opened again. `linear={false}` lets every step open from the list. `orientation="vertical"` puts the steps in a column.
+
+### The fields of every step
+
+Every content stays on the page, hidden while another step is open. The fields of a form keep what was typed in them, and a form around the steps sends them all.
+
+## Accessibility
+
+| Key | Does |
+|---|---|
+| Tab | Through the steps that can be opened, then the content and the buttons. |
+| Enter, Space | Opens the step, or presses back or next. |
+
+The steps are an ordered list. The open one has `aria-current="step"`; a step that is done says so after its label ("completed", `uz`: "bajarilgan", `ru`: "выполнен"); a step that cannot be opened yet is a disabled button. Back at the first step and next once every step is done say that they do nothing (`aria-disabled`) and keep the focus, instead of losing it. Each content is a group named by the trigger of its step: in your own markup, keep a `StepsTrigger` for every `StepsContent`.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `steps-root` | `<div>` | `data-orientation`, `data-complete` |
+| `steps-list` | `<ol>` | `data-orientation` |
+| `steps-item` | `<li>` | `data-state="complete"` / `"current"` / `"upcoming"` |
+| `steps-trigger` | `<button>` | `data-state`, `disabled` |
+| `steps-indicator` | `<span>`, the number | `data-state` |
+| `steps-label`, `steps-description` | `<span>` | |
+| `steps-content` | `<div>` | `data-state`, `hidden` |
+| `steps-completed` | `<div>` | `hidden` |
+| `steps-next`, `steps-prev` | `<button>` | `aria-disabled`, `data-disabled` |
+
+## API
+
+### Steps
+
+React:
+
+Whole steps in one element: the list, the content of the open step, and the back and next buttons. `aria-label` goes to the list; other attributes, such as `className`, to the root.
+
+| Prop | Type | Description |
+|---|---|---|
+| `dir` | `"ltr" \| "rtl"` | Direction of the text. Default: that of the page. |
+| `orientation` | `"vertical" \| "horizontal"` | Default `horizontal`. |
+| `step` | `number` | The step that is open, from 0. The number of steps means that every one is done. Set it together with the change handler to control it. |
+| `onStepChange` | `(step: number) => void` | Called with the step that opens. |
+| `defaultStep` | `number` | The step at first, when `step` is not set. Default 0. |
+| `linear` | `boolean` | Steps are done in order: those ahead are reached only with the next button. Steps already done can always be opened again. Default true. |
+| `api` | `UseStepsReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `items` (required) | `readonly StepItem[]` | The steps, in order. |
+| `completed` | `ReactNode` | What shows once every step is done. |
+| `actions` | `boolean` | The back and next buttons under the steps. Default true. |
+
+Vue:
+
+Not in Vue.
+
+### StepsRoot
+
+React:
+
+Holds the state. Renders a `<div>`. Needs `count`, or the `api` of `useSteps`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `count` | `number` | How many steps there are. |
+| `onStepChange` | `(step: number) => void` | Called with the step that opens. |
+| `step` | `number` | The step that is open, from 0. The number of steps means that every one is done. Set it together with the change handler to control it. |
+| `defaultStep` | `number` | The step at first, when `step` is not set. Default 0. |
+| `linear` | `boolean` | Steps are done in order: those ahead are reached only with the next button. Steps already done can always be opened again. Default true. |
+| `orientation` | `"vertical" \| "horizontal"` | Default `horizontal`. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text. Default: that of the page. |
+| `api` | `UseStepsReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### StepsList
+
+React:
+
+The list of steps. Named "Steps" in the language of the texts, unless you give `aria-label`.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### StepsItem
+
+React:
+
+One step in the list.
+
+| Prop | Type | Description |
+|---|---|---|
+| `index` (required) | `number` | Which step it is, from 0. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### StepsTrigger
+
+React:
+
+Opens its step: one that is done, or any with `linear={false}`. Says to screen readers which step is open and which are done.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### StepsIndicator
+
+React:
+
+The mark of a step. Its number, unless you give your own content.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### StepsLabel
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### StepsDescription
+
+React:
+
+Inside a trigger, after the label. Screen readers hear a pause between them.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### StepsContent
+
+React:
+
+What a step shows. Every one stays on the page, hidden while another step is open: the fields of a form keep what was typed in them.
+
+| Prop | Type | Description |
+|---|---|---|
+| `index` (required) | `number` | Which step it is, from 0. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### StepsCompleted
+
+React:
+
+Shows once every step is done.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### StepsNext
+
+React:
+
+Opens the next step; after the last one, every step is done. "Next" in the language of the texts.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### StepsPrev
+
+React:
+
+Opens the step before. "Back" in the language of the texts.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### useSteps
+
+React:
+
+The steps without components: spread the attributes on your own elements.
+
+| Returns | Type | Description |
+|---|---|---|
+| `step` (required) | `number` | The open step, from 0; `count` when every step is done. |
+| `count` (required) | `number` | How many steps there are. |
+| `completed` (required) | `boolean` | Whether every step is done. |
+| `setStep` (required) | `(step: number) => void` | Opens a step: brought into range, as `step` is. |
+| `goToNext` (required) | `() => void` | Opens the next step; after the last one, every step is done. |
+| `goToPrev` (required) | `() => void` | Opens the step before. |
+| `getStepState` (required) | `(index: number) => StepState` | Whether a step is done, open or ahead, and whether its trigger opens it. |
+| `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
+| `getListProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your list element. |
+| `getItemProps` (required) | `(index: number) => HTMLAttributes<HTMLElement>` | Attributes for your item element. |
+| `getTriggerProps` (required) | `(index: number) => HTMLAttributes<HTMLElement>` | Attributes for your trigger element. |
+| `getIndicatorProps` (required) | `(index: number) => HTMLAttributes<HTMLElement>` | Attributes for your indicator element. |
+| `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your label element. |
+| `getDescriptionProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your description element. |
+| `statusText` (required) | `(index: number) => string` | What a trigger says to screen readers after its label: that its step is done, or nothing. |
+| `getStatusProps` (required) | `() => HTMLAttributes<HTMLElement>` | The element of that text: out of sight. |
+| `getContentProps` (required) | `(index: number) => HTMLAttributes<HTMLElement>` | Attributes for your content element. |
+| `getCompletedProps` (required) | `() => HTMLAttributes<HTMLElement>` | What shows once every step is done. |
+| `getNextProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your next element. |
+| `getPrevProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your prev element. |
+
+Vue:
+
+The steps without components: bind the attributes to your own elements with `v-bind`.
+
+| Returns | Type | Description |
+|---|---|---|
+| `step` (required) | `number` | The open step, from 0; `count` when every step is done. |
+| `count` (required) | `number` | How many steps there are. |
+| `completed` (required) | `boolean` | Whether every step is done. |
+| `setStep` (required) | `(step: number) => void` | Opens a step: brought into range, as `step` is. |
+| `goToNext` (required) | `() => void` | Opens the next step; after the last one, every step is done. |
+| `goToPrev` (required) | `() => void` | Opens the step before. |
+| `getStepState` (required) | `(index: number) => StepState` | Whether a step is done, open or ahead, and whether its trigger opens it. |
+| `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
+| `getListProps` (required) | `() => HTMLAttributes` | Attributes for your list element. |
+| `getItemProps` (required) | `(index: number) => HTMLAttributes` | Attributes for your item element. |
+| `getTriggerProps` (required) | `(index: number) => HTMLAttributes` | Attributes for your trigger element. |
+| `getIndicatorProps` (required) | `(index: number) => HTMLAttributes` | Attributes for your indicator element. |
+| `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
+| `getDescriptionProps` (required) | `() => HTMLAttributes` | Attributes for your description element. |
+| `statusText` (required) | `(index: number) => string` | What a trigger says to screen readers after its label: that its step is done, or nothing. |
+| `getStatusProps` (required) | `() => HTMLAttributes` | The element of that text: out of sight. |
+| `getContentProps` (required) | `(index: number) => HTMLAttributes` | Attributes for your content element. |
+| `getCompletedProps` (required) | `() => HTMLAttributes` | What shows once every step is done. |
+| `getNextProps` (required) | `() => HTMLAttributes` | Attributes for your next element. |
+| `getPrevProps` (required) | `() => HTMLAttributes` | Attributes for your prev element. |
 
 ---
 
@@ -11989,7 +13151,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | 0.3 Table | [DataTable](https://shapeon.onlibs.dev/components/data-table) on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. A guide to [build your own kit](https://shapeon.onlibs.dev/guide/own-kit). |
 | 0.4 Review | The components the review found missing first: [Accordion](https://shapeon.onlibs.dev/components/accordion) and [Slider](https://shapeon.onlibs.dev/components/slider). Virtual lists in Select, Combobox and MultiSelect. A security review with fuzz tests, the [adapter contract](https://shapeon.onlibs.dev/guide/adapters), and an [MCP server](https://shapeon.onlibs.dev/guide/ai#an-mcp-server) for AI assistants. |
 | 0.5 The first app | What an app that used the kit every day asked for: a [Select](https://shapeon.onlibs.dev/components/select#clearing-the-choice), a [Combobox](https://shapeon.onlibs.dev/components/combobox#clearing-the-value) and [date pickers](https://shapeon.onlibs.dev/components/date-picker#clearing-the-value) that clear, [tags](https://shapeon.onlibs.dev/components/tag#removable) that go, several values in a [Combobox](https://shapeon.onlibs.dev/components/combobox#several-values), a range of so many days, and typed days that cannot be chosen kept and marked. |
-| On npm | 0.5.2 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| 0.6 Panels and steps | [Popover](https://shapeon.onlibs.dev/components/popover), [Drawer](https://shapeon.onlibs.dev/components/drawer), [PasswordInput](https://shapeon.onlibs.dev/components/password-input) and [Steps](https://shapeon.onlibs.dev/components/steps), for the admin pages and the checkout of the first app. A [skill](https://shapeon.onlibs.dev/guide/ai#a-skill) for AI assistants. |
+| On npm | 0.6.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -11997,7 +13160,6 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| 0.6 | Popover, Drawer, PasswordInput and Steps: for the admin pages and the checkout of the first app. |
 | 0.7 | RatingGroup, Carousel, ToggleGroup, TimeInput, CascadeSelect and Timer: for a shop, and for forms of places and codes sent by SMS. |
 | Checks by hand | VoiceOver and NVDA on every component. |
 | Release candidate | The API as it will be in 1.0, used every day in real apps. |
@@ -12037,6 +13199,19 @@ Source: https://shapeon.onlibs.dev/releases
 # Releases
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
+
+## 0.6.0
+
+Panels and steps for the admin pages and the checkout of the first app, and a skill for AI assistants.
+
+- **[Popover](https://shapeon.onlibs.dev/components/popover)**: a panel next to a button with things to read or to use, such as filters or a share link. Focus goes into it and back; Tab keeps the order of the page; it closes on Escape, a click or focus outside, or `PopoverClose`. A Select or a Combobox inside closes first and leaves the popover open. `modal` keeps focus inside like a dialog.
+- **[Drawer](https://shapeon.onlibs.dev/components/drawer)**: a panel that slides in from an edge, for the details of a row or a form next to a list. `side` is `end`, `start`, `top` or `bottom`, and follows the direction of the text. Like a dialog it keeps focus inside and stops the page from scrolling; `modal={false}` leaves the page usable. A swipe back to its edge closes it on a touch screen, and the app hears of a close once.
+- **[PasswordInput](https://shapeon.onlibs.dev/components/password-input)**: a password input with a button that shows it as text, named "Show password" / "Hide password" in the language of the texts. It works like an `Input` in a `Field` and a form, and the password is hidden again when its form is sent or reset.
+- **[Steps](https://shapeon.onlibs.dev/components/steps)**: the steps of a longer task such as a checkout, an ordered list where the open step has `aria-current="step"` and a done step says so. Steps go in order by default, every content stays on the page so a form keeps what was typed, and a step out of range from a URL is brought into it.
+- **Typed dates kept**: in DatePicker, text typed right after a day was chosen is no longer written over, and a day typed and refused right after another keeps its text and mark.
+- **A skill for AI assistants**: [a skill](https://shapeon.onlibs.dev/guide/ai#a-skill) that tells an assistant how to write Shapeon code, as a Claude Code plugin that also brings the MCP server, or for any assistant that reads skills.
+
+Nothing to change in your code: update when you like.
 
 ## 0.5.2
 
