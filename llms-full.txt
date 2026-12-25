@@ -7995,7 +7995,7 @@ Use `Dialog` for a task that needs attention before going on: editing a record, 
 
 ### Your own trigger
 
-`DialogTrigger` takes `as`, so another component can open the dialog: `<DialogTrigger as={Button}>`. In the parts, the title and description are `DialogTitle` and `DialogDescription`, and `DialogBackdrop` is the shade behind.
+`DialogTrigger` takes `as`, so another component can open the dialog: `<DialogTrigger as={Button}>`. In the parts, the title and description are `DialogTitle` and `DialogDescription`, and `DialogBackdrop` is the shade behind, drawn only while the dialog is modal.
 
 ### Focus
 
@@ -8105,7 +8105,7 @@ Not in Vue.
 
 React:
 
-The layer between the page and the dialog.
+The layer between the page and the dialog. Only with a modal dialog.
 
 | Prop | Type | Description |
 |---|---|---|
@@ -8181,6 +8181,7 @@ The dialog without components: spread the attributes on your own elements.
 | Returns | Type | Description |
 |---|---|---|
 | `open` (required) | `boolean` | Whether the dialog is open. |
+| `modal` (required) | `boolean` | Whether it blocks the page behind; only then is there a backdrop. |
 | `setOpen` (required) | `(open: boolean) => void` | Opens or closes the dialog. |
 | `getTriggerProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your trigger element. |
 | `getBackdropProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your backdrop element. |
@@ -8197,6 +8198,7 @@ The dialog without components: bind the attributes to your own elements with `v-
 | Returns | Type | Description |
 |---|---|---|
 | `open` (required) | `boolean` | Whether the dialog is open. |
+| `modal` (required) | `boolean` | Whether it blocks the page behind; only then is there a backdrop. |
 | `setOpen` (required) | `(open: boolean) => void` | Opens or closes the dialog. |
 | `getTriggerProps` (required) | `() => HTMLAttributes` | Attributes for your trigger element. |
 | `getBackdropProps` (required) | `() => HTMLAttributes` | Attributes for your backdrop element. |
@@ -13152,7 +13154,7 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | 0.4 Review | The components the review found missing first: [Accordion](https://shapeon.onlibs.dev/components/accordion) and [Slider](https://shapeon.onlibs.dev/components/slider). Virtual lists in Select, Combobox and MultiSelect. A security review with fuzz tests, the [adapter contract](https://shapeon.onlibs.dev/guide/adapters), and an [MCP server](https://shapeon.onlibs.dev/guide/ai#an-mcp-server) for AI assistants. |
 | 0.5 The first app | What an app that used the kit every day asked for: a [Select](https://shapeon.onlibs.dev/components/select#clearing-the-choice), a [Combobox](https://shapeon.onlibs.dev/components/combobox#clearing-the-value) and [date pickers](https://shapeon.onlibs.dev/components/date-picker#clearing-the-value) that clear, [tags](https://shapeon.onlibs.dev/components/tag#removable) that go, several values in a [Combobox](https://shapeon.onlibs.dev/components/combobox#several-values), a range of so many days, and typed days that cannot be chosen kept and marked. |
 | 0.6 Panels and steps | [Popover](https://shapeon.onlibs.dev/components/popover), [Drawer](https://shapeon.onlibs.dev/components/drawer), [PasswordInput](https://shapeon.onlibs.dev/components/password-input) and [Steps](https://shapeon.onlibs.dev/components/steps), for the admin pages and the checkout of the first app. A [skill](https://shapeon.onlibs.dev/guide/ai#a-skill) for AI assistants. |
-| On npm | 0.6.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| On npm | 0.6.1 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -13199,6 +13201,15 @@ Source: https://shapeon.onlibs.dev/releases
 # Releases
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
+
+## 0.6.1
+
+- **Enter picks the first result from a server**: in a Combobox, an Enter right after results from a server came picked nothing, and with `multiple` it also emptied the input. Now it picks the first result as a click would, where the engine was about to highlight it. A list opened again without typing, older results and results still loading stay as they were.
+- **A pick empties the input at once**: in a Combobox with `multiple`, the text typed right after a pick went after the old text, so a quick next search found nothing.
+- **No shade behind a dialog that is not modal**: `modal={false}` on a Dialog draws no backdrop, as its docs say. `DialogApi` (and `useDialog`) tells it with `modal`.
+- **Disabled boxes look disabled**: in the kit, a disabled Combobox, DatePicker, NumberInput or PasswordInput fades as a whole, as a disabled Input or Select does.
+
+Nothing to change in your code: update when you like.
 
 ## 0.6.0
 
