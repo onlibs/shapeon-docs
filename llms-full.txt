@@ -1792,12 +1792,14 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [CheckboxGroup](https://shapeon.onlibs.dev/components/checkbox-group) | `checkbox-group` | Several choices under one name. |
 | [RadioGroup](https://shapeon.onlibs.dev/components/radio-group) | `radio-group` | One choice, all of them visible. |
 | [Switch](https://shapeon.onlibs.dev/components/switch) | `switch` | On or off, taking effect at once. |
+| [ToggleGroup](https://shapeon.onlibs.dev/components/toggle-group) | `toggle-group` | Buttons that stay pressed: one of them, or several. |
 | [Select](https://shapeon.onlibs.dev/components/select) | `select` | One choice from a list. |
 | [Combobox](https://shapeon.onlibs.dev/components/combobox) | `combobox` | One choice from a long list, found by typing. |
 | [MultiSelect](https://shapeon.onlibs.dev/components/multi-select) | `multi-select` | Several choices from a list. |
 | [DatePicker](https://shapeon.onlibs.dev/components/date-picker) | `date-picker` | A day or a range of days, typed or from a calendar. |
 | [NumberInput](https://shapeon.onlibs.dev/components/number-input) | `number-input` | A number, with limits and formatting. |
 | [Slider](https://shapeon.onlibs.dev/components/slider) | `slider` | A number or a range, dragged along a track. |
+| [RatingGroup](https://shapeon.onlibs.dev/components/rating-group) | `rating-group` | A rating with stars, in halves if you like. |
 | [MaskInput](https://shapeon.onlibs.dev/components/mask-input) | `mask-input` | Text in a fixed shape: a phone, a card. |
 | [PasswordInput](https://shapeon.onlibs.dev/components/password-input) | `password-input` | A password, with a button that shows it as text. |
 | [PinInput](https://shapeon.onlibs.dev/components/pin-input) | `pin-input` | A code in boxes, such as one from an SMS. |
@@ -1832,6 +1834,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Steps](https://shapeon.onlibs.dev/components/steps) | `steps` | The steps of a longer task, such as a checkout. |
 | [Avatar](https://shapeon.onlibs.dev/components/avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](https://shapeon.onlibs.dev/components/progress) | `progress` | How much of a task is done. |
+| [Timer](https://shapeon.onlibs.dev/components/timer) | `timer` | A countdown or a stopwatch. |
 | [DataTable](https://shapeon.onlibs.dev/components/data-table) | `data-table` | Rows ordered, searched, filtered and on pages. |
 
 ## Looks
@@ -3378,6 +3381,231 @@ The switch without components: bind the attributes to your own elements with `v-
 | `getThumbProps` (required) | `() => HTMLAttributes` | The part that moves. |
 | `getLabelProps` (required) | `() => HTMLAttributes` | Attributes for your label element. |
 | `getInputProps` (required) | `() => HTMLAttributes` | The native checkbox, hidden from the eye only. Render it inside the root. |
+
+---
+
+Source: https://shapeon.onlibs.dev/components/toggle-group
+
+# ToggleGroup
+
+Buttons that stay pressed: one of them, or several with `multiple`.
+
+React:
+
+```tsx
+import { ToggleGroup } from '@shapeon/react/toggle-group'
+import { useState } from 'react'
+
+const alignments = [
+  { value: 'left', label: 'Left' },
+  { value: 'center', label: 'Center' },
+  { value: 'right', label: 'Right' },
+]
+
+export function Alignment() {
+  const [align, setAlign] = useState<string | null>('left')
+  return (
+    <ToggleGroup aria-label="Alignment" items={alignments} value={align} onValueChange={setAlign} />
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { ToggleGroup } from '@shapeon/vue/toggle-group'
+import { ref } from 'vue'
+
+const alignments = [
+  { value: 'left', label: 'Left' },
+  { value: 'center', label: 'Center' },
+  { value: 'right', label: 'Right' },
+]
+const align = ref<string | null>('left')
+</script>
+
+<template>
+  <ToggleGroup v-model="align" aria-label="Alignment" :items="alignments" />
+</template>
+```
+
+## When to use
+
+Use `ToggleGroup` for settings that take effect at once and sit close to what they change: the alignment of a text, bold and italic, a list or a grid view. It is not a form control: for a choice that a form sends, use [RadioGroup](https://shapeon.onlibs.dev/components/radio-group) or [CheckboxGroup](https://shapeon.onlibs.dev/components/checkbox-group). To switch between panels of content, use [Tabs](https://shapeon.onlibs.dev/components/tabs).
+
+## Examples
+
+### One or several
+
+Without `multiple`, `value` (React) or `v-model` (Vue) is one value or `null`, and a click on the pressed button leaves none pressed; `deselectable={false}` keeps one pressed. With `multiple` the value is a list, in the order of `items`. The change handler's second argument has the whole items, with your extra fields.
+
+### Items
+
+Each item has a `value`, a `label`, and `disabled` for a button that cannot be pressed. A value that no item has presses nothing but stays in the value, after those of the items, so it is not lost while its item has not come yet; one that is not a string or a number is left out.
+
+### Icons
+
+`renderItem` (React) or the `item` slot (Vue) gives a button its own content, with its state. A button with only an icon needs a name: put an `aria-label` on the element inside it, or a hidden text.
+
+### A column
+
+`orientation="vertical"` stands the buttons in a column, and the up and down arrows move between them.
+
+### Your own markup
+
+The parts are `ToggleGroupRoot` and `ToggleGroupItem`; `useToggleGroup` gives their attributes for your own elements.
+
+## Accessibility
+
+| Key | Does |
+|---|---|
+| Tab | Moves the focus into the group: to the pressed button, else the first one that can be pressed; again, out of it. |
+| →, ← | Next or previous button in a row, past those that cannot be pressed, and round from the last to the first (`loopFocus`). Right to left with `dir="rtl"`. |
+| ↓, ↑ | The same in a column. |
+| Home, End | The first or the last button. |
+| Space, Enter | Presses the focused button. |
+
+Without `multiple` the group is a `radiogroup` of `radio` buttons with `aria-checked`; with it, a `group` of buttons with `aria-pressed`. Name the group with `aria-label` or `aria-labelledby`. The arrows move the focus without pressing, as in a toolbar.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `toggle-group-root` | `<div>` | `data-orientation`, `data-disabled` |
+| `toggle-group-item` | `<button>` | `data-state="on"` / `"off"`, `data-disabled`, `data-orientation` |
+
+The kit fills a pressed button with the accent colour, so it differs by more than a shade.
+
+## API
+
+### ToggleGroup
+
+A whole toggle group in one element. Name it with `aria-label`.
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: ToggleGroupValue<Item, Multiple>, details: ToggleGroupChange<Item, Multiple>) => void` | Called with the new value: a list with `multiple`, else one value or `null` when none is pressed. `details` has the whole items, with your extra fields. |
+| `items` (required) | `readonly Item[]` | The buttons: `value`, `label`, and `disabled` for one that cannot be pressed. |
+| `multiple` | `Multiple` | Several buttons can be pressed: the value is a list. |
+| `value` | `ToggleGroupValue<Item, Multiple>` | The pressed value: `null` for none, or a list with `multiple`. Set it together with the change handler to control it. |
+| `defaultValue` | `ToggleGroupValue<Item, Multiple>` | Pressed at first, when `value` is not set. |
+| `deselectable` | `boolean` | Without `multiple`: a click on the pressed button leaves none pressed. Default true. |
+| `disabled` | `boolean` | No button can be pressed or take the focus. |
+| `orientation` | `"vertical" \| "horizontal"` | How the buttons stand, and so which arrow keys move between them. Default `horizontal`. |
+| `loopFocus` | `boolean` | The arrow keys go on from the last button to the first. Default true. |
+| `id` | `string` | Id of the group. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default `ltr`. |
+| `api` | `UseToggleGroupReturn<Item, Multiple>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `renderItem` | `(item: Item, state: ToggleGroupItemState) => ReactNode` | Content of a button. Default: the label of its item. Give icons a name with `aria-label`. |
+
+Vue:
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `ToggleGroupValue<Item, Multiple>` | The pressed value, for `v-model`: `null` for none, or a list with `multiple`. |
+| `autofocus` | `boolean` | Moves the focus at first to the button that Tab reaches. |
+| `onUpdate:modelValue` | `(value: ToggleGroupValue<Item, Multiple>, details: ToggleGroupChange<Item, Multiple>) => void` | The second argument has the whole items, with your extra fields. |
+| `defaultValue` | `ToggleGroupValue<Item, Multiple>` | Pressed at first, when `value` is not set. |
+| `multiple` | `Multiple` | Several buttons can be pressed: the value is a list. |
+| `disabled` | `boolean` | No button can be pressed or take the focus. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default `ltr`. |
+| `id` | `string` | Id of the group. |
+| `items` (required) | `readonly Item[]` | The buttons: `value`, `label`, and `disabled` for one that cannot be pressed. |
+| `orientation` | `"vertical" \| "horizontal"` | How the buttons stand, and so which arrow keys move between them. Default `horizontal`. |
+| `deselectable` | `boolean` | Without `multiple`: a click on the pressed button leaves none pressed. Default true. |
+| `loopFocus` | `boolean` | The arrow keys go on from the last button to the first. Default true. |
+| `api` | `UseToggleGroupReturn<Item, Multiple> \| ToggleGroupApi<Item, Multiple, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### ToggleGroupRoot
+
+React:
+
+Holds the state. Renders a `<div>`; without children it shows a button for each item.
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: ToggleGroupValue<Item, Multiple>, details: ToggleGroupChange<Item, Multiple>) => void` | Called with the new value: a list with `multiple`, else one value or `null` when none is pressed. `details` has the whole items, with your extra fields. |
+| `items` (required) | `readonly Item[]` | The buttons: `value`, `label`, and `disabled` for one that cannot be pressed. |
+| `multiple` | `Multiple` | Several buttons can be pressed: the value is a list. |
+| `value` | `ToggleGroupValue<Item, Multiple>` | The pressed value: `null` for none, or a list with `multiple`. Set it together with the change handler to control it. |
+| `defaultValue` | `ToggleGroupValue<Item, Multiple>` | Pressed at first, when `value` is not set. |
+| `deselectable` | `boolean` | Without `multiple`: a click on the pressed button leaves none pressed. Default true. |
+| `disabled` | `boolean` | No button can be pressed or take the focus. |
+| `orientation` | `"vertical" \| "horizontal"` | How the buttons stand, and so which arrow keys move between them. Default `horizontal`. |
+| `loopFocus` | `boolean` | The arrow keys go on from the last button to the first. Default true. |
+| `id` | `string` | Id of the group. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default `ltr`. |
+| `api` | `UseToggleGroupReturn<Item, Multiple>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+
+Vue:
+
+Holds the state. Renders a `<div>`; without a slot it shows a button for each item.
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `ToggleGroupValue<Item, Multiple>` | The pressed value, for `v-model`: `null` for none, or a list with `multiple`. |
+| `autofocus` | `boolean` | Moves the focus at first to the button that Tab reaches. |
+| `onUpdate:modelValue` | `(value: ToggleGroupValue<Item, Multiple>, details: ToggleGroupChange<Item, Multiple>) => void` | The second argument has the whole items, with your extra fields. |
+| `defaultValue` | `ToggleGroupValue<Item, Multiple>` | Pressed at first, when `value` is not set. |
+| `multiple` | `Multiple` | Several buttons can be pressed: the value is a list. |
+| `disabled` | `boolean` | No button can be pressed or take the focus. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default `ltr`. |
+| `id` | `string` | Id of the group. |
+| `items` (required) | `readonly Item[]` | The buttons: `value`, `label`, and `disabled` for one that cannot be pressed. |
+| `orientation` | `"vertical" \| "horizontal"` | How the buttons stand, and so which arrow keys move between them. Default `horizontal`. |
+| `deselectable` | `boolean` | Without `multiple`: a click on the pressed button leaves none pressed. Default true. |
+| `loopFocus` | `boolean` | The arrow keys go on from the last button to the first. Default true. |
+| `api` | `UseToggleGroupReturn<Item, Multiple> \| ToggleGroupApi<Item, Multiple, HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### ToggleGroupItem
+
+React:
+
+One button. Without children it shows the label of its item.
+
+| Prop | Type | Description |
+|---|---|---|
+| `item` (required) | `ItemData<ItemValue>` | The item from `items` that this button shows. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### useToggleGroup
+
+React:
+
+The toggle group without components: spread the attributes on your own elements.
+
+| Returns | Type | Description |
+|---|---|---|
+| `value` (required) | `ToggleGroupValue<Item, Multiple>` | The pressed value: a list with `multiple`, else one value or `null`. |
+| `items` (required) | `Item[]` | The pressed items, with your extra fields, in the order of `items`. |
+| `setValue` (required) | `(value: ToggleGroupValue<Item, Multiple>) => void` | Presses these values and no others: the change handler is called. |
+| `focus` (required) | `() => void` | Moves the focus to the button that Tab reaches: the pressed one, or the first. |
+| `getItemState` (required) | `(item: Item) => ToggleGroupItemState` | Whether a button is pressed, and whether it can be pressed. |
+| `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
+| `getItemProps` (required) | `(item: Item) => HTMLAttributes<HTMLElement>` | One button. |
+
+Vue:
+
+The toggle group without components: bind the attributes to your own elements with `v-bind`.
+
+| Returns | Type | Description |
+|---|---|---|
+| `value` (required) | `ToggleGroupValue<Item, Multiple>` | The pressed value: a list with `multiple`, else one value or `null`. |
+| `items` (required) | `Item[]` | The pressed items, with your extra fields, in the order of `items`. |
+| `setValue` (required) | `(value: ToggleGroupValue<Item, Multiple>) => void` | Presses these values and no others: the change handler is called. |
+| `focus` (required) | `() => void` | Moves the focus to the button that Tab reaches: the pressed one, or the first. |
+| `getItemState` (required) | `(item: Item) => ToggleGroupItemState` | Whether a button is pressed, and whether it can be pressed. |
+| `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
+| `getItemProps` (required) | `(item: Item) => HTMLAttributes` | One button. |
 
 ---
 
@@ -6760,6 +6988,277 @@ The slider without components: bind the attributes to your own elements with `v-
 | `getValueTextProps` (required) | `() => HTMLAttributes` | The value written out, such as "25" or "1 000 – 5 000 so‘m". |
 | `getMarkerGroupProps` (required) | `() => HTMLAttributes` | Attributes for your marker-group element. |
 | `getMarkerProps` (required) | `(value: number) => HTMLAttributes` | A mark on the track at `value`, such as a tick with its number. |
+
+---
+
+Source: https://shapeon.onlibs.dev/components/rating-group
+
+# RatingGroup
+
+A rating with stars, chosen with the pointer or the arrow keys.
+
+React:
+
+```tsx
+import { Field } from '@shapeon/react/field'
+import { RatingGroup } from '@shapeon/react/rating-group'
+import { useState } from 'react'
+
+export function Review() {
+  const [rating, setRating] = useState<number | null>(3.5)
+  return (
+    <Field label="Your rating">
+      <RatingGroup name="rating" value={rating} onValueChange={setRating} allowHalf />
+    </Field>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Field } from '@shapeon/vue/field'
+import { RatingGroup } from '@shapeon/vue/rating-group'
+import { ref } from 'vue'
+
+const rating = ref<number | null>(3.5)
+</script>
+
+<template>
+  <Field label="Your rating">
+    <RatingGroup v-model="rating" name="rating" allow-half />
+  </Field>
+</template>
+```
+
+## When to use
+
+Use `RatingGroup` for a score on a short scale: a review of a product, of a courier, of a call. For a choice between named options, use [RadioGroup](https://shapeon.onlibs.dev/components/radio-group); for a number on a long scale, [Slider](https://shapeon.onlibs.dev/components/slider).
+
+## Examples
+
+### The rating
+
+`value` (React) or `v-model` (Vue) is a number from 1 to `count`, or `null` for none. The change handler gets `null` when the rating is gone: the arrow keys went below the first star, or the form was reset. A value outside the stars comes down to the last one; one that is not a number is none.
+
+### Stars and halves
+
+`count` sets how many stars there are: 5 by default, a whole number from 1 to 100. With `allowHalf` the first half of a star chooses half of it, and the arrow keys move by halves; a value such as 3.3 snaps to 3.5. Without it, it snaps to a whole star.
+
+### What the pointer shows
+
+While the pointer is over the stars they show the rating a click would choose. `hoveredValue` from the hook tells it, for words such as "Good" next to the stars.
+
+### In a form
+
+With `name`, the form sends the rating under it: `rating=3.5`. With no rating it sends nothing, as a radio group with none chosen. `required` stops the form while there is no rating, and the browser asks for one in its own words. `disabled` sends nothing; `readOnly` (`readonly` in Vue) shows the rating and sends it, but it cannot change.
+
+### Your own markup
+
+The parts are `RatingGroupRoot`, `RatingGroupLabel`, `RatingGroupControl` and `RatingGroupItem`; `useRatingGroup` gives their attributes for your own elements. `RatingGroupControl` holds the input the form sends: keep it around the stars.
+
+## Accessibility
+
+| Key | Does |
+|---|---|
+| →, ↓ | Raises the rating by a star, or a half with `allowHalf`. |
+| ←, ↑ | Lowers it; below the first star there is none. |
+| Home, End | One star, or every star. |
+| Space | Chooses the focused star when there is no rating yet. |
+
+The stars are a `radiogroup` of `radio` elements, and only the star of the rating takes the focus with Tab. Each star is named for screen readers from the texts: "3 stars", "3,5 yulduz", "2 звезды". In a `Field` the label names the group, a click on it moves the focus to the stars, and the hint and the error describe it. Outside a `Field`, give `label` or `aria-label`.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `rating-group-root` | `<div>` | `data-disabled`, `data-readonly`, `data-invalid` |
+| `rating-group-label` | `<label>` | `data-disabled`, `data-readonly`, `data-invalid` |
+| `rating-group-control` | `<div>` | `data-disabled`, `data-readonly`, `data-invalid` |
+| `rating-group-item` | `<span>` | `data-highlighted`, `data-half`, `data-checked`, `data-disabled`, `data-readonly` |
+| `rating-group-input` | `<input>` | |
+
+An empty `rating-group-item` is drawn by the kit; put your own icon in it and draw it with `data-highlighted`, and `data-half` for a half. The kit draws an empty star as an outline, as visible as the border of a field, and a filled one solid. Change them with `--shapeon-rating-size`, `--shapeon-rating-fill`, `--shapeon-rating-empty` and the shape with `--shapeon-icon-star` and `--shapeon-icon-star-outline`.
+
+## API
+
+### RatingGroup
+
+A whole rating in one element.
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: number \| null) => void` | Called with the new rating. `null` when there is none any more: the arrow keys went below the first star, or a form was reset. |
+| `value` | `number \| null` | The rating: from 1 to `count`, in halves with `allowHalf`; `null` for none. Set it together with the change handler to control it. |
+| `defaultValue` | `number \| null` | The rating at first, when `value` is not set. A form reset returns to it. |
+| `count` | `number` | How many stars. Default 5, at most 100. |
+| `allowHalf` | `boolean` | Halves can be chosen: with the pointer on the first half of a star, and with the arrow keys. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `name` | `string` | Sends the value with the form under this name. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseRatingGroupReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `label` | `ReactNode` | Leave it out inside a `Field`, which has its own; without either, give `aria-label`. |
+
+Vue:
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `number \| null` | The rating, for `v-model`. `null` for none. |
+| `autofocus` | `boolean` | Moves the focus at first to the star of the rating, or to the first one. |
+| `onUpdate:modelValue` | `(value: number \| null) => void` | Called with the new rating; `null` when there is none any more. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `defaultValue` | `number \| null` | The rating at first, when `value` is not set. A form reset returns to it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `name` | `string` | Sends the value with the form under this name. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `readonly` | `boolean` | The rating is shown and sent, but cannot be changed. |
+| `count` | `number` | How many stars. Default 5, at most 100. |
+| `allowHalf` | `boolean` | Halves can be chosen: with the pointer on the first half of a star, and with the arrow keys. |
+| `api` | `UseRatingGroupReturn \| RatingGroupApi<HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `label` | `string` | Leave it out inside a `Field`, which has its own; without either, give `aria-label`. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### RatingGroupRoot
+
+React:
+
+Holds the state. Renders a `<div>`; without children it shows the stars.
+
+| Prop | Type | Description |
+|---|---|---|
+| `onValueChange` | `(value: number \| null) => void` | Called with the new rating. `null` when there is none any more: the arrow keys went below the first star, or a form was reset. |
+| `value` | `number \| null` | The rating: from 1 to `count`, in halves with `allowHalf`; `null` for none. Set it together with the change handler to control it. |
+| `defaultValue` | `number \| null` | The rating at first, when `value` is not set. A form reset returns to it. |
+| `count` | `number` | How many stars. Default 5, at most 100. |
+| `allowHalf` | `boolean` | Halves can be chosen: with the pointer on the first half of a star, and with the arrow keys. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `readOnly` | `boolean` | The value is shown and sent, but cannot be changed. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `name` | `string` | Sends the value with the form under this name. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `api` | `UseRatingGroupReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+
+Vue:
+
+Holds the state. Renders a `<div>`; without a slot it shows the stars.
+
+| Prop | Type | Description |
+|---|---|---|
+| `modelValue` | `number \| null` | The rating, for `v-model`. `null` for none. |
+| `autofocus` | `boolean` | Moves the focus at first to the star of the rating, or to the first one. |
+| `onUpdate:modelValue` | `(value: number \| null) => void` | Called with the new rating; `null` when there is none any more. |
+| `form` | `string` | Id of the form, when the control is outside of it. |
+| `defaultValue` | `number \| null` | The rating at first, when `value` is not set. A form reset returns to it. |
+| `disabled` | `boolean` | Takes no focus and no input, and the form does not send the value. |
+| `dir` | `"ltr" \| "rtl"` | Direction of the text and of the arrow keys. Default: that of the page. |
+| `id` | `string` | Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. |
+| `name` | `string` | Sends the value with the form under this name. |
+| `required` | `boolean` | The browser does not send the form while there is no value. |
+| `invalid` | `boolean` | Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. |
+| `readonly` | `boolean` | The rating is shown and sent, but cannot be changed. |
+| `count` | `number` | How many stars. Default 5, at most 100. |
+| `allowHalf` | `boolean` | Halves can be chosen: with the pointer on the first half of a star, and with the arrow keys. |
+| `api` | `UseRatingGroupReturn \| RatingGroupApi<HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### RatingGroupLabel
+
+React:
+
+A label of its own, outside a `Field`: a click on it moves the focus to the stars.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### RatingGroupControl
+
+React:
+
+Around the stars, with the input that the form sends. Without children it shows every star.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### RatingGroupItem
+
+React:
+
+One star. Empty, the kit draws it; draw your own with `data-highlighted`, and `data-half` for a half.
+
+| Prop | Type | Description |
+|---|---|---|
+| `index` (required) | `number` | Which star, from 1. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### useRatingGroup
+
+React:
+
+The rating without components: spread the attributes on your own elements.
+
+| Returns | Type | Description |
+|---|---|---|
+| `value` (required) | `number \| null` | The rating, `null` for none. |
+| `hoveredValue` (required) | `number \| null` | The rating under the pointer, `null` while it is not over the stars: what a click would choose. |
+| `count` (required) | `number` | How many stars there are. |
+| `items` (required) | `number[]` | The stars, from 1 to `count`: draw one item for each. |
+| `setValue` (required) | `(value: number \| null) => void` | Sets the rating, `null` for none: the change handler is called. |
+| `focus` (required) | `() => void` | Moves the focus to the star of the rating, or to the first one. |
+| `formatValue` (required) | `(value: number) => string` | Writes a rating in the language of the texts: "3,5". |
+| `getItemState` (required) | `(index: number) => RatingGroupItemState` | What a star shows: filled, filled by half, the star of the rating. |
+| `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
+| `getLabelProps` (required) | `() => HTMLAttributes<HTMLElement>` | A `<label>` of its own, outside a `Field`: a click on it moves the focus to the stars. |
+| `getControlProps` (required) | `() => HTMLAttributes<HTMLElement>` | Around the stars: the group that screen readers name. |
+| `getItemProps` (required) | `(index: number) => HTMLAttributes<HTMLElement>` | One star, from 1. |
+| `getInputProps` (required) | `() => HTMLAttributes<HTMLElement>` | The input that the form sends. Render it inside the control. |
+
+Vue:
+
+The rating without components: bind the attributes to your own elements with `v-bind`.
+
+| Returns | Type | Description |
+|---|---|---|
+| `value` (required) | `number \| null` | The rating, `null` for none. |
+| `hoveredValue` (required) | `number \| null` | The rating under the pointer, `null` while it is not over the stars: what a click would choose. |
+| `count` (required) | `number` | How many stars there are. |
+| `items` (required) | `number[]` | The stars, from 1 to `count`: draw one item for each. |
+| `setValue` (required) | `(value: number \| null) => void` | Sets the rating, `null` for none: the change handler is called. |
+| `focus` (required) | `() => void` | Moves the focus to the star of the rating, or to the first one. |
+| `formatValue` (required) | `(value: number) => string` | Writes a rating in the language of the texts: "3,5". |
+| `getItemState` (required) | `(index: number) => RatingGroupItemState` | What a star shows: filled, filled by half, the star of the rating. |
+| `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
+| `getLabelProps` (required) | `() => HTMLAttributes` | A `<label>` of its own, outside a `Field`: a click on it moves the focus to the stars. |
+| `getControlProps` (required) | `() => HTMLAttributes` | Around the stars: the group that screen readers name. |
+| `getItemProps` (required) | `(index: number) => HTMLAttributes` | One star, from 1. |
+| `getInputProps` (required) | `() => HTMLAttributes` | The input that the form sends. Render it inside the control. |
 
 ---
 
@@ -11591,6 +12090,301 @@ The progress bar without components: bind the attributes to your own elements wi
 
 ---
 
+Source: https://shapeon.onlibs.dev/components/timer
+
+# Timer
+
+A time that runs: a countdown, or a stopwatch.
+
+React:
+
+```tsx
+import { Button } from '@shapeon/react/button'
+import { Timer } from '@shapeon/react/timer'
+import { useState } from 'react'
+
+export function SendAgain() {
+  const [waiting, setWaiting] = useState(true)
+  return waiting ? (
+    <p>
+      Send the code again in{' '}
+      <Timer countdown startMs={30_000} autoStart onComplete={() => setWaiting(false)} />
+    </p>
+  ) : (
+    <Button onClick={() => setWaiting(true)}>Send the code again</Button>
+  )
+}
+```
+
+Vue:
+
+```vue
+<script setup lang="ts">
+import { Button } from '@shapeon/vue/button'
+import { Timer } from '@shapeon/vue/timer'
+import { ref } from 'vue'
+
+const waiting = ref(true)
+</script>
+
+<template>
+  <p v-if="waiting">
+    Send the code again in
+    <Timer countdown :start-ms="30000" auto-start @complete="waiting = false" />
+  </p>
+  <Button v-else @click="waiting = true">Send the code again</Button>
+</template>
+```
+
+## When to use
+
+Use `Timer` for a time the user waits for or measures: when a code can be sent again, how long a test has left, a stopwatch. To show how much of a task is done, use [Progress](https://shapeon.onlibs.dev/components/progress).
+
+## Examples
+
+### A countdown
+
+`countdown` counts down from `startMs` to `targetMs` (0 by default), in milliseconds. `onComplete` (React) or `complete` (Vue) comes as the timer shows its end, not a tick later.
+
+### A stopwatch
+
+Without `countdown` the time counts up from `startMs`; with `targetMs` it stops and completes there, without it it runs on.
+
+### Starting it
+
+`autoStart` runs it at once. Otherwise `start()` from the hook, or a start button, runs it. A new `startMs` resets the timer to it, and runs it only if it was running or `autoStart` is on.
+
+### Buttons
+
+`controls` adds buttons to start, pause, resume and reset it, named from the texts; each shows only while it would do something. Reset stops the timer at its start, also after a countdown has ended; Start at the end starts over. With the parts, `TimerActionTrigger` takes an `action`: `start`, `pause`, `resume`, `reset` or `restart`.
+
+### Ticks
+
+`interval` sets how often the time moves on: 1000 milliseconds by default; a new one counts from the next start. `onTick` (React) or `tick` (Vue) comes at each step with the time in milliseconds and in its parts.
+
+### The parts it shows
+
+Minutes and seconds, and hours and days when the timer can reach them: `01:02:03:04`. With the parts, `TimerItem` shows one `unit` and `TimerSeparator` the colon between two.
+
+### A hidden tab
+
+Browsers stop the frames of a tab that is not shown: the time stands still there and catches up when the tab is shown again, in one step with one `onTick`, and a countdown that ended meanwhile completes then. A deadline that counts, such as the end of a test, belongs to the server too.
+
+### Limits
+
+A time below zero, or that is not a number, is not taken; an interval that is not above zero is 1000. A countdown or a stopwatch with nothing to count shows its end and completes as soon as it runs.
+
+## Accessibility
+
+The time is one `timer` element. Screen readers do not read it out at each tick; they read it when they reach it, in the words of the texts: "2 minutes 5 seconds", "1 soat 1 daqiqa 1 soniya", "2 минуты 2 секунды". The colons are hidden from them. The buttons are plain buttons with their names.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `timer-root` | `<div>` | |
+| `timer-area` | `<div>` | |
+| `timer-item` | `<span>` | `data-type`: `days`, `hours`, `minutes`, `seconds` |
+| `timer-separator` | `<span>` | |
+| `timer-control` | `<div>` | |
+| `timer-action-trigger` | `<button>` | `data-action`, `hidden` while it would do nothing |
+
+The kit writes the digits with `font-variant-numeric: tabular-nums`, so the time keeps its width as it changes.
+
+## API
+
+### Timer
+
+A whole timer in one element.
+
+React:
+
+| Prop | Type | Description |
+|---|---|---|
+| `onTick` | `(value: number, time: TimerTime) => void` | Called each time the time moves on, with the time in milliseconds and in its parts. |
+| `onComplete` | `() => void` | Called when the timer reaches `targetMs`, as it shows it. |
+| `countdown` | `boolean` | Counts down from `startMs` to `targetMs` (default 0). Without it, counts up. |
+| `startMs` | `number` | The time at first, in milliseconds. Default 0. |
+| `targetMs` | `number` | Where it stops and completes, in milliseconds. Default for a countdown 0; a stopwatch runs on without it. |
+| `autoStart` | `boolean` | Runs at once, also when `startMs` changes. Without it, `start()` or a start button runs it. |
+| `interval` | `number` | How often the time moves on, in milliseconds. Default 1000. |
+| `id` | `string` | Id of the timer. |
+| `api` | `UseTimerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+| `controls` | `boolean` | Buttons to start, pause, resume and reset it. Default false. |
+
+Vue:
+
+| Prop | Type | Description |
+|---|---|---|
+| `countdown` | `boolean` | Counts down from `startMs` to `targetMs` (default 0). Without it, counts up. |
+| `startMs` | `number` | The time at first, in milliseconds. Default 0. |
+| `targetMs` | `number` | Where it stops and completes, in milliseconds. Default for a countdown 0; a stopwatch runs on without it. |
+| `autoStart` | `boolean` | Runs at once, also when `startMs` changes. Without it, `start()` or a start button runs it. |
+| `interval` | `number` | How often the time moves on, in milliseconds. Default 1000. |
+| `id` | `string` | Id of the timer. |
+| `api` | `UseTimerReturn \| TimerApi<HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `controls` | `boolean` | Buttons to start, pause, resume and reset it. Default false. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### TimerRoot
+
+React:
+
+Holds the state. Renders a `<div>`; without children it shows the time.
+
+| Prop | Type | Description |
+|---|---|---|
+| `onTick` | `(value: number, time: TimerTime) => void` | Called each time the time moves on, with the time in milliseconds and in its parts. |
+| `onComplete` | `() => void` | Called when the timer reaches `targetMs`, as it shows it. |
+| `countdown` | `boolean` | Counts down from `startMs` to `targetMs` (default 0). Without it, counts up. |
+| `startMs` | `number` | The time at first, in milliseconds. Default 0. |
+| `targetMs` | `number` | Where it stops and completes, in milliseconds. Default for a countdown 0; a stopwatch runs on without it. |
+| `autoStart` | `boolean` | Runs at once, also when `startMs` changes. Without it, `start()` or a start button runs it. |
+| `interval` | `number` | How often the time moves on, in milliseconds. Default 1000. |
+| `id` | `string` | Id of the timer. |
+| `api` | `UseTimerReturn` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the first render on, or never. |
+
+Vue:
+
+Holds the state. Renders a `<div>`; without a slot it shows the time.
+
+| Prop | Type | Description |
+|---|---|---|
+| `countdown` | `boolean` | Counts down from `startMs` to `targetMs` (default 0). Without it, counts up. |
+| `startMs` | `number` | The time at first, in milliseconds. Default 0. |
+| `targetMs` | `number` | Where it stops and completes, in milliseconds. Default for a countdown 0; a stopwatch runs on without it. |
+| `autoStart` | `boolean` | Runs at once, also when `startMs` changes. Without it, `start()` or a start button runs it. |
+| `interval` | `number` | How often the time moves on, in milliseconds. Default 1000. |
+| `id` | `string` | Id of the timer. |
+| `api` | `UseTimerReturn \| TimerApi<HTMLAttributes>` | The return of the component's hook (`useSelect`, `useDatePicker`…). The component then works on that state, and the app reads it and calls its actions anywhere on the page: give the options to the hook, not here. Give it from the start, or never. |
+| `as` | `As` | Render another element or component instead, e.g. `:as="RouterLink"` or `:as="Button"`. Its root must be one DOM element. |
+
+### TimerArea
+
+React:
+
+The time: one `timer` for screen readers. Without children it shows each part, with colons.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### TimerItem
+
+React:
+
+One part of the time; without children, with its leading zeros: "05".
+
+| Prop | Type | Description |
+|---|---|---|
+| `unit` (required) | `TimerUnit` | Which part of the time. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### TimerSeparator
+
+React:
+
+Between two parts; without children, a colon.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### TimerControl
+
+React:
+
+Around the buttons.
+
+| Prop | Type | Description |
+|---|---|---|
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### TimerActionTrigger
+
+React:
+
+A button that starts, pauses, resumes, resets or restarts; hidden while it would do nothing.
+
+| Prop | Type | Description |
+|---|---|---|
+| `action` (required) | `TimerAction` | What the button does. |
+| `as` (required) | `Tag \| (undefined & Tag)` | Render another element or component instead, e.g. `as={Link}` or `as={Button}`. It must pass its props and ref on to a DOM element. |
+
+Vue:
+
+Not in Vue.
+
+### useTimer
+
+React:
+
+The timer without components: spread the attributes on your own elements.
+
+| Returns | Type | Description |
+|---|---|---|
+| `running` (required) | `boolean` | Whether the time runs. |
+| `paused` (required) | `boolean` | Whether it was stopped with `pause()`, to go on with `resume()`. |
+| `value` (required) | `number` | The time now, in milliseconds. |
+| `time` (required) | `TimerTime` | The time now, in its parts. |
+| `progress` (required) | `number` | How far it has come from the start to the target, from 0 to 1; 0 without a target. |
+| `units` (required) | `TimerUnit[]` | The parts to show: minutes and seconds, and hours and days when the timer can reach them. Draw an item for each, with separators between. |
+| `formatUnit` (required) | `(unit: TimerUnit) => string` | A part with its leading zeros: "05". |
+| `start` (required) | `() => void` | Runs the timer from where it stands; from its start again once it has reached its end. |
+| `pause` (required) | `() => void` | Stops it where it is, to go on with `resume()`. |
+| `resume` (required) | `() => void` | Goes on after `pause()`. |
+| `reset` (required) | `() => void` | Back to the start, standing still. |
+| `restart` (required) | `() => void` | Back to the start, running. |
+| `getRootProps` (required) | `() => HTMLAttributes<HTMLElement>` | Attributes for your root element. |
+| `getAreaProps` (required) | `() => HTMLAttributes<HTMLElement>` | Around the parts: the `timer` that screen readers hear as one. |
+| `getItemProps` (required) | `(unit: TimerUnit) => HTMLAttributes<HTMLElement>` | Attributes for your item element. |
+| `getSeparatorProps` (required) | `() => HTMLAttributes<HTMLElement>` | The colon between two parts, hidden from screen readers. |
+| `getControlProps` (required) | `() => HTMLAttributes<HTMLElement>` | Around the buttons. |
+| `getActionTriggerProps` (required) | `(action: TimerAction) => HTMLAttributes<HTMLElement>` | A button that does `action`; hidden while it would do nothing. |
+
+Vue:
+
+The timer without components: bind the attributes to your own elements with `v-bind`.
+
+| Returns | Type | Description |
+|---|---|---|
+| `running` (required) | `boolean` | Whether the time runs. |
+| `paused` (required) | `boolean` | Whether it was stopped with `pause()`, to go on with `resume()`. |
+| `value` (required) | `number` | The time now, in milliseconds. |
+| `time` (required) | `TimerTime` | The time now, in its parts. |
+| `progress` (required) | `number` | How far it has come from the start to the target, from 0 to 1; 0 without a target. |
+| `units` (required) | `TimerUnit[]` | The parts to show: minutes and seconds, and hours and days when the timer can reach them. Draw an item for each, with separators between. |
+| `formatUnit` (required) | `(unit: TimerUnit) => string` | A part with its leading zeros: "05". |
+| `start` (required) | `() => void` | Runs the timer from where it stands; from its start again once it has reached its end. |
+| `pause` (required) | `() => void` | Stops it where it is, to go on with `resume()`. |
+| `resume` (required) | `() => void` | Goes on after `pause()`. |
+| `reset` (required) | `() => void` | Back to the start, standing still. |
+| `restart` (required) | `() => void` | Back to the start, running. |
+| `getRootProps` (required) | `() => HTMLAttributes` | Attributes for your root element. |
+| `getAreaProps` (required) | `() => HTMLAttributes` | Around the parts: the `timer` that screen readers hear as one. |
+| `getItemProps` (required) | `(unit: TimerUnit) => HTMLAttributes` | Attributes for your item element. |
+| `getSeparatorProps` (required) | `() => HTMLAttributes` | The colon between two parts, hidden from screen readers. |
+| `getControlProps` (required) | `() => HTMLAttributes` | Around the buttons. |
+| `getActionTriggerProps` (required) | `(action: TimerAction) => HTMLAttributes` | A button that does `action`; hidden while it would do nothing. |
+
+---
+
 Source: https://shapeon.onlibs.dev/components/data-table
 
 # DataTable
@@ -13154,7 +13948,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | 0.4 Review | The components the review found missing first: [Accordion](https://shapeon.onlibs.dev/components/accordion) and [Slider](https://shapeon.onlibs.dev/components/slider). Virtual lists in Select, Combobox and MultiSelect. A security review with fuzz tests, the [adapter contract](https://shapeon.onlibs.dev/guide/adapters), and an [MCP server](https://shapeon.onlibs.dev/guide/ai#an-mcp-server) for AI assistants. |
 | 0.5 The first app | What an app that used the kit every day asked for: a [Select](https://shapeon.onlibs.dev/components/select#clearing-the-choice), a [Combobox](https://shapeon.onlibs.dev/components/combobox#clearing-the-value) and [date pickers](https://shapeon.onlibs.dev/components/date-picker#clearing-the-value) that clear, [tags](https://shapeon.onlibs.dev/components/tag#removable) that go, several values in a [Combobox](https://shapeon.onlibs.dev/components/combobox#several-values), a range of so many days, and typed days that cannot be chosen kept and marked. |
 | 0.6 Panels and steps | [Popover](https://shapeon.onlibs.dev/components/popover), [Drawer](https://shapeon.onlibs.dev/components/drawer), [PasswordInput](https://shapeon.onlibs.dev/components/password-input) and [Steps](https://shapeon.onlibs.dev/components/steps), for the admin pages and the checkout of the first app. A [skill](https://shapeon.onlibs.dev/guide/ai#a-skill) for AI assistants. |
-| On npm | 0.6.1 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| 0.7 Small controls | [RatingGroup](https://shapeon.onlibs.dev/components/rating-group), [ToggleGroup](https://shapeon.onlibs.dev/components/toggle-group) and [Timer](https://shapeon.onlibs.dev/components/timer): a rating for a shop, buttons that stay pressed, and the countdown before a code is sent again. |
+| On npm | 0.7.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -13162,7 +13957,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| 0.7 | RatingGroup, Carousel, ToggleGroup, TimeInput, CascadeSelect and Timer: for a shop, and for forms of places and codes sent by SMS. |
+| 0.8 | TimeInput, Carousel and CascadeSelect: a time typed in its parts, pictures of a shop, and places chosen region by region. |
 | Checks by hand | VoiceOver and NVDA on every component. |
 | Release candidate | The API as it will be in 1.0, used every day in real apps. |
 
@@ -13201,6 +13996,17 @@ Source: https://shapeon.onlibs.dev/releases
 # Releases
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
+
+## 0.7.0
+
+Three small controls, and a Combobox that keeps what the user did right after opening it.
+
+- **[RatingGroup](https://shapeon.onlibs.dev/components/rating-group)**: a rating with stars, chosen with the pointer or the arrow keys, in halves with `allowHalf`. It works in a `Field` and in a form: the rating is sent under `name`, nothing while there is none, and `required` stops the form with the browser's own question. The stars are named in the language of the texts. In the kit an empty star is an outline as visible as a field's border.
+- **[ToggleGroup](https://shapeon.onlibs.dev/components/toggle-group)**: buttons that stay pressed, one of them (a radio group) or several with `multiple`. The group is one stop for Tab, on the pressed button, and the arrow keys move between the buttons at once.
+- **[Timer](https://shapeon.onlibs.dev/components/timer)**: a countdown, such as "send the code again in 0:30", or a stopwatch, with buttons to start, pause, resume and reset it. A countdown completes as it shows its end.
+- **Combobox after opening**: on a slow device or under load, the frame that opens the list undid what the user did meanwhile. An arrow key, Home or End went back to the selected item, an emptied input got it highlighted again, and Ctrl+A with Backspace took one letter instead of the whole text. What the user does first now wins.
+
+Nothing to change in your code: update when you like.
 
 ## 0.6.1
 
