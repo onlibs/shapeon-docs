@@ -1,1 +1,0 @@
-import{d as t,r as o,b5 as i,a as s}from"./theme.C4kwFCs-.js";const d=t("Skeleton",{animation:s},[],(a,{attrs:n,slots:e})=>()=>o("span",a.as,n,{"data-shapeon":"skeleton","aria-hidden":"true","data-animation":i(a.animation)},e.default));export{d as S};
