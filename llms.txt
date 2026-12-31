@@ -11,9 +11,10 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [Forms](https://shapeon.onlibs.dev/guide/forms): How Shapeon controls work with a plain form - names, what is sent, reset, required, read-only, errors and validation libraries.
 - [Control from outside](https://shapeon.onlibs.dev/guide/outside): Work a component from anywhere on the page: give it the state of its hook, then read that state and call its actions from your own buttons.
 - [Styling](https://shapeon.onlibs.dev/guide/styling): Style Shapeon parts with data attributes, classes or Tailwind. The attributes, the states, and the CSS variables for popups.
-- [The kit](https://shapeon.onlibs.dev/guide/kit): The ready look for Shapeon, @shapeon/kit. One CSS file for any framework, with light and dark modes, colour themes, your own accent, and how to make a kit of your own.
-- [Build your own kit](https://shapeon.onlibs.dev/guide/own-kit): Make a kit of your own for Shapeon, step by step. The package, the tokens, one component written from the start, dark mode and themes, using it in React, Vue and Tailwind, publishing it privately, and keeping it up with Shapeon.
-- [Texts and languages](https://shapeon.onlibs.dev/guide/texts): Put every component in Uzbek, Russian or your own words from one place. Dates, numbers and sizes follow the language, the same in every browser and on the server.
+- [The kit](https://shapeon.onlibs.dev/guide/kit): The ready look for Shapeon, @shapeon/kit. One CSS file for any framework, with light and dark modes, colour themes and your own accent.
+- [Build your own kit](https://shapeon.onlibs.dev/guide/own-kit): Make your own kit for Shapeon, step by step. Tokens, one component from scratch, dark mode and themes, in React, Vue and Tailwind, published privately.
+- [Theme builder](https://shapeon.onlibs.dev/theme): Build a theme for Shapeon's kit by eye. Colour, corners, type, density, shadows and motion, a contrast check in both modes, and the CSS to copy.
+- [Texts and languages](https://shapeon.onlibs.dev/guide/texts): Put every component in Uzbek, Russian or your own words from one place. Dates, numbers and sizes follow the language in every browser and on the server.
 - [Server rendering](https://shapeon.onlibs.dev/guide/ssr): Shapeon in Next.js server components and in Nuxt - what renders on the server, and where a client component is needed.
 - [Write an adapter](https://shapeon.onlibs.dev/guide/adapters): Write an adapter of Shapeon for a framework of your own, on the functions of @shapeon/core, and prove it with the same browser tests as React and Vue.
 - [Accessibility](https://shapeon.onlibs.dev/guide/accessibility): What Shapeon does for keyboard and screen reader users, what you still have to do, and how it is tested.
@@ -23,46 +24,49 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 ## Components
 
 - [Overview](https://shapeon.onlibs.dev/components/): Every Shapeon component, grouped by what it is for, with the entry point to import it from.
-- [Button](https://shapeon.onlibs.dev/components/button): A button that keeps focus while its work runs and cannot be pressed twice. Renders <button type="button">, or a link with as.
+- [Button](https://shapeon.onlibs.dev/components/button): A button that keeps focus while its work runs and cannot be pressed twice. Renders a button of type button, or a link with as.
 - [Field](https://shapeon.onlibs.dev/components/field): A label, a hint and an error around any control, wired for screen readers. Passes required, disabled and invalid to the control.
 - [Input](https://shapeon.onlibs.dev/components/input): A text input with a value and a change handler that give the text, v-model in Vue, and the field's state inside a Field.
-- [Textarea](https://shapeon.onlibs.dev/components/textarea): Several lines of text, as a plain textarea, that can grow with its text. A value and change handler that give the text, v-model in Vue, and the state of a Field.
+- [Textarea](https://shapeon.onlibs.dev/components/textarea): Accessible textarea for React and Vue that can grow with its text. A value and change handler, v-model in Vue, and the state of a Field.
 - [Checkbox](https://shapeon.onlibs.dev/components/checkbox): A yes-or-no choice. Always true or false, with a separate partly-checked state, a label that is part of it, and the value it sends with a form.
 - [CheckboxGroup](https://shapeon.onlibs.dev/components/checkbox-group): Several choices under one name. The form sends every ticked value, in the order of the items; numbers come back as numbers.
 - [RadioGroup](https://shapeon.onlibs.dev/components/radio-group): One choice from a few, all of them visible. Arrow keys move the choice, the form sends the item's value, and items can carry your own fields.
 - [Switch](https://shapeon.onlibs.dev/components/switch): An on-or-off setting that takes effect at once. Always true or false, sends its value with a form, and screen readers hear it as a switch.
 - [ToggleGroup](https://shapeon.onlibs.dev/components/toggle-group): Buttons that stay pressed, one of them or several, such as the alignment of a text or bold and italic. One stop for Tab, the arrow keys between the buttons.
 - [Select](https://shapeon.onlibs.dev/components/select): Choose one item from a list. Sends the item's value with a form, works with the keyboard and screen readers, and comes as one element, as parts or as a hook.
-- [Combobox](https://shapeon.onlibs.dev/components/combobox): Choose one item by typing a part of its label. Search that ignores case, marks and the kind of apostrophe, results from a server, and the item's value in the form.
+- [Combobox](https://shapeon.onlibs.dev/components/combobox): Accessible combobox for React and Vue. Choose by typing part of a label. Search that ignores case, marks and apostrophes, and results from a server.
 - [MultiSelect](https://shapeon.onlibs.dev/components/multi-select): Choose several items from a list. Sends every selected value under one name, keeps them in the order of the items, and stays open while you pick.
-- [DatePicker](https://shapeon.onlibs.dev/components/date-picker): Choose a day, or a range of days, by typing it or from a calendar. The value and the form get ISO dates, the same day in every time zone; the text on screen follows the locale.
+- [CascadeSelect](https://shapeon.onlibs.dev/components/cascade-select): Accessible cascade select for React and Vue. Region, district, mahalla. Levels loaded from a server, search at every level, one level at a time on phones.
+- [DatePicker](https://shapeon.onlibs.dev/components/date-picker): Accessible date picker for React and Vue. A day or a range, typed or from a calendar. ISO dates in the value and the form, the text in the user's locale.
+- [TimeInput](https://shapeon.onlibs.dev/components/time-input): Accessible time input for React and Vue. 14:30 or 02:30 PM typed in parts, or from a list. The value and the form get 14:30; the text follows the locale.
 - [NumberInput](https://shapeon.onlibs.dev/components/number-input): A number, or null when empty. Limits, steps and Intl formatting such as currency; the form gets the plain number, whatever the screen shows.
-- [Slider](https://shapeon.onlibs.dev/components/slider): A number, or a range of numbers, chosen by dragging a thumb or with the keys. Works in a Field and in a form, writes numbers in the language of the texts, and draws on the server where its thumbs belong.
-- [RatingGroup](https://shapeon.onlibs.dev/components/rating-group): A rating with stars, chosen with the pointer or the arrow keys, in halves if you like. Works in a Field and in a form, asks for a rating when required, and names its stars in the language of the texts.
+- [Slider](https://shapeon.onlibs.dev/components/slider): Accessible slider for React and Vue. A number or a range, by dragging or with keys. Works in a Field and a form, and writes numbers in the user's language.
+- [RatingGroup](https://shapeon.onlibs.dev/components/rating-group): Accessible star rating for React and Vue, by pointer or arrow keys, in halves if you like. Works in a Field and a form, and asks for a rating if required.
 - [MaskInput](https://shapeon.onlibs.dev/components/mask-input): Text in a fixed shape, such as a phone or a card number. The value and the form get only the typed characters; an unfinished mask stops the form.
-- [PasswordInput](https://shapeon.onlibs.dev/components/password-input): A password input with a button that shows it as text. Works in a Field and a form like an Input, names its button in the language of the texts, and hides the password again when the form is sent or reset.
+- [PasswordInput](https://shapeon.onlibs.dev/components/password-input): Accessible password input for React and Vue, with a button that shows it. Works in a Field and a form, and hides it again when sent or reset.
 - [PinInput](https://shapeon.onlibs.dev/components/pin-input): A code in boxes, such as one from an SMS. SMS autofill, paste of the whole code, auto submit, and the form gets the whole code.
-- [FileUpload](https://shapeon.onlibs.dev/components/file-upload): Take files dropped on a zone or picked with the browser's file picker. Limits by kind, number and size with a reason for each refused file, and the files go with the form.
+- [FileUpload](https://shapeon.onlibs.dev/components/file-upload): Accessible file upload for React and Vue. Drop or pick files, limits by kind, number and size with a reason for each refused one, sent with the form.
 - [Dialog](https://shapeon.onlibs.dev/components/dialog): A window over the page. Keeps focus inside and gives it back, closes on Escape, ignores clicks while it closes, and works from server components.
 - [ConfirmDialog](https://shapeon.onlibs.dev/components/confirm-dialog): A question before an action, with two buttons. Stays open while the work runs, and stays open with the error when the work fails.
-- [Drawer](https://shapeon.onlibs.dev/components/drawer): A panel that slides in from an edge of the screen, for details or a form next to a list. Keeps focus inside and gives it back, and closes on Escape, a click outside or a swipe back to its edge.
-- [Menu](https://shapeon.onlibs.dev/components/menu): A list of actions behind a button, with groups, checkbox and radio items, and menus inside menus. The simple form is the button itself, so it works in server components.
-- [Popover](https://shapeon.onlibs.dev/components/popover): A panel next to a button, with things to read or to use. Focus goes into it and comes back, Tab keeps the order of the page, and it closes on Escape or a click outside.
+- [Drawer](https://shapeon.onlibs.dev/components/drawer): Accessible drawer for React and Vue. A panel from an edge of the screen. Keeps focus inside, gives it back, closes on Escape, an outside click or a swipe.
+- [Menu](https://shapeon.onlibs.dev/components/menu): Accessible menu for React and Vue. Actions behind a button, with groups, checkbox and radio items, and menus inside menus. Works in server components.
+- [Popover](https://shapeon.onlibs.dev/components/popover): Accessible popover for React and Vue. A panel next to a button. Focus goes in and back, Tab keeps the page order, Escape or an outside click closes it.
 - [Tooltip](https://shapeon.onlibs.dev/components/tooltip): A short hint in plain text on hover and focus. The simple form is the element itself, so it works in server components.
 - [Toast](https://shapeon.onlibs.dev/components/toast): A short message from anywhere in the app, in one line. Waits while hovered or focused, queues past five, and reaches keyboard users with Alt+T.
 - [Alert](https://shapeon.onlibs.dev/components/alert): A message that stays in the page. Screen readers say it when it appears; errors and warnings at once.
-- [Accordion](https://shapeon.onlibs.dev/components/accordion): Sections that open and close under their headings, one at a time or several. Each trigger stands in a heading, arrow keys move between them, and only open content is drawn unless keepMounted.
+- [Accordion](https://shapeon.onlibs.dev/components/accordion): Accessible accordion for React and Vue. Sections that open under their headings, one at a time or several, with arrow keys between the triggers.
 - [Tabs](https://shapeon.onlibs.dev/components/tabs): Panels of one page, one at a time. Arrow keys move between tabs, only the open panel is drawn unless keepMounted, and a missing tab falls back to the first.
 - [Pagination](https://shapeon.onlibs.dev/components/pagination): Pages of a long list. Buttons that stay in place, no ellipsis for a single page, and links for search engines with href.
 - [Breadcrumbs](https://shapeon.onlibs.dev/components/breadcrumbs): Where the page is in the site. The last step is the open page, steps without an address are text, and the separators are hidden from screen readers.
-- [Steps](https://shapeon.onlibs.dev/components/steps): The steps of a longer task, such as a checkout. Says to screen readers which step is open and which are done, keeps what was typed in every step, and names its buttons in the language of the texts.
+- [Steps](https://shapeon.onlibs.dev/components/steps): Accessible steps for React and Vue, for a longer task such as a checkout. Tells screen readers which step is open and done, and keeps what was typed.
 - [Avatar](https://shapeon.onlibs.dev/components/avatar): A photo, or initials when there is none or it fails. The image is in the server's HTML, and the initials work in any language.
 - [Progress](https://shapeon.onlibs.dev/components/progress): How much of a task is done, or that it is running when nobody knows how much. The length comes from CSS, and screen readers hear a text you write.
-- [Timer](https://shapeon.onlibs.dev/components/timer): A time that runs, a countdown such as "send the code again in 0:30" or a stopwatch, with buttons to start, pause, resume and reset it. Completes as it shows its end, and names the time in the language of the texts.
+- [Timer](https://shapeon.onlibs.dev/components/timer): Accessible timer for React and Vue. A countdown, such as “send the code again in 0:30”, or a stopwatch, with buttons to start, pause and reset it.
+- [Carousel](https://shapeon.onlibs.dev/components/carousel): Accessible carousel for React and Vue on native scroll snapping. Banners, rows of cards, product photos with thumbnails, loops, autoplay that stops.
 - [DataTable](https://shapeon.onlibs.dev/components/data-table): A table of rows, ordered by a column, found by a search, filtered by your own fields and on pages, with the query in the address of the page.
 - [Card](https://shapeon.onlibs.dev/components/card): A box that groups one thing on the page, with a title, a description and actions. Only a look, drawn by the kit.
 - [Tag](https://shapeon.onlibs.dev/components/tag): A short label next to something, such as a status or a category, in one of six colours. Only a look, drawn by the kit.
-- [Skeleton](https://shapeon.onlibs.dev/components/skeleton): A grey shape in the place of content that is still loading. Screen readers skip it. Only a look, drawn by the kit.
+- [Skeleton](https://shapeon.onlibs.dev/components/skeleton): A grey shape in the place of content that is still loading, that pulses, waves, shimmers or breathes. Screen readers skip it. Only a look, drawn by the kit.
 - [EmptyState](https://shapeon.onlibs.dev/components/empty-state): What a list, a table or a search shows when it has nothing, with a title from the texts, a few words and an action. Only a look, drawn by the kit.
 
 ## Project
