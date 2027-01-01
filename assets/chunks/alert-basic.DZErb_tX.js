@@ -1,1 +1,0 @@
-import{A as e}from"./alert.CMyW3v2o.js";import{d as t,D as o,N as r,z as a}from"./framework.C-kNoII1.js";import"./theme.DVOnhq4m.js";const m=t({__name:"alert-basic",setup(s){return(n,i)=>(a(),o(r(e),{type:"warning",title:"Your storage is almost full",description:"Delete old files or move to a bigger plan."}))}});export{m as default};
