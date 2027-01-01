@@ -1,1 +1,0 @@
-import{bK as r,b$ as s,b as m}from"./theme.ZT2vweZe.js";import{w as n}from"./framework.C-kNoII1.js";const f=r("Textarea","textarea",{autoResize:m},(e,o)=>n(()=>e.autoResize,(a,x,i)=>{const t=a?s(o):void 0;t&&i(t)},{immediate:!0}));export{f as T};
