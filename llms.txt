@@ -13,7 +13,7 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [Styling](https://shapeon.onlibs.dev/guide/styling): Style Shapeon parts with data attributes, classes or Tailwind. The attributes, the states, and the CSS variables for popups.
 - [The kit](https://shapeon.onlibs.dev/guide/kit): The ready look for Shapeon, @shapeon/kit. One CSS file for any framework, with light and dark modes, colour themes and your own accent.
 - [Build your own kit](https://shapeon.onlibs.dev/guide/own-kit): Make your own kit for Shapeon, step by step. Tokens, one component from scratch, dark mode and themes, in React, Vue and Tailwind, published privately.
-- [Theme builder](https://shapeon.onlibs.dev/theme): Build a theme for Shapeon's kit by eye. Colour, corners, type, density, shadows and motion, a contrast check in both modes, and the CSS to copy.
+- [Theme builder](https://shapeon.onlibs.dev/theme): Build a theme for Shapeon's kit by eye, from a preset, the kit or your CSS. Colour, shape, type, motion and components, checked for contrast.
 - [Texts and languages](https://shapeon.onlibs.dev/guide/texts): Put every component in Uzbek, Russian or your own words from one place. Dates, numbers and sizes follow the language in every browser and on the server.
 - [Server rendering](https://shapeon.onlibs.dev/guide/ssr): Shapeon in Next.js server components and in Nuxt - what renders on the server, and where a client component is needed.
 - [Write an adapter](https://shapeon.onlibs.dev/guide/adapters): Write an adapter of Shapeon for a framework of your own, on the functions of @shapeon/core, and prove it with the same browser tests as React and Vue.
@@ -64,6 +64,8 @@ Everything below in one file: https://shapeon.onlibs.dev/llms-full.txt
 - [Timer](https://shapeon.onlibs.dev/components/timer): Accessible timer for React and Vue. A countdown, such as “send the code again in 0:30”, or a stopwatch, with buttons to start, pause and reset it.
 - [Carousel](https://shapeon.onlibs.dev/components/carousel): Accessible carousel for React and Vue on native scroll snapping. Banners, rows of cards, product photos with thumbnails, loops, autoplay that stops.
 - [DataTable](https://shapeon.onlibs.dev/components/data-table): A table of rows, ordered by a column, found by a search, filtered by your own fields and on pages, with the query in the address of the page.
+- [SortableList](https://shapeon.onlibs.dev/components/sortable-list): A list put in order by hand. Drag an item with a mouse, a finger or a pen, or move it from its handle with the keys; a screen reader is told each step.
+- [Kanban](https://shapeon.onlibs.dev/components/kanban): A board of columns with cards. Drag a card or a column with a mouse, a finger or a pen, or move it with the keys; a screen reader is told each step.
 - [Card](https://shapeon.onlibs.dev/components/card): A box that groups one thing on the page, with a title, a description and actions. Only a look, drawn by the kit.
 - [Tag](https://shapeon.onlibs.dev/components/tag): A short label next to something, such as a status or a category, in one of six colours. Only a look, drawn by the kit.
 - [Skeleton](https://shapeon.onlibs.dev/components/skeleton): A grey shape in the place of content that is still loading, that pulses, waves, shimmers or breathes. Screen readers skip it. Only a look, drawn by the kit.

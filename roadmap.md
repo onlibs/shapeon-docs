@@ -21,7 +21,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | 0.6 Panels and steps | [Popover](https://shapeon.onlibs.dev/components/popover), [Drawer](https://shapeon.onlibs.dev/components/drawer), [PasswordInput](https://shapeon.onlibs.dev/components/password-input) and [Steps](https://shapeon.onlibs.dev/components/steps), for the admin pages and the checkout of the first app. A [skill](https://shapeon.onlibs.dev/guide/ai#a-skill) for AI assistants. |
 | 0.7 Small controls | [RatingGroup](https://shapeon.onlibs.dev/components/rating-group), [ToggleGroup](https://shapeon.onlibs.dev/components/toggle-group) and [Timer](https://shapeon.onlibs.dev/components/timer): a rating for a shop, buttons that stay pressed, and the countdown before a code is sent again. |
 | 0.8 Time, slides and places | [TimeInput](https://shapeon.onlibs.dev/components/time-input), [Carousel](https://shapeon.onlibs.dev/components/carousel) and [CascadeSelect](https://shapeon.onlibs.dev/components/cascade-select): a time typed in its parts, pictures of a shop, and places chosen region by region. A [theme builder](https://shapeon.onlibs.dev/theme), and a configurator on the pages of components. |
-| On npm | 0.8.2 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| 0.9 Drag and drop | [SortableList](https://shapeon.onlibs.dev/components/sortable-list) and [Kanban](https://shapeon.onlibs.dev/components/kanban) on a drag and drop engine of our own, with no library: a mouse, a finger, a pen and the keys, each step said aloud. Kanban with lanes, virtual columns for thousands of cards, several cards moved together and a form for a new card. The [theme builder](https://shapeon.onlibs.dev/theme) starts from presets, sets the tokens of components, reads the CSS of a theme and writes the `tokens.css` of [your own kit](https://shapeon.onlibs.dev/guide/own-kit). |
+| On npm | 0.9.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -29,7 +30,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| Flagship components | Components few libraries give, or give only for a fee, so that 1.0 is strong from its first day. First two shared engines of our own: drag and drop that works with a mouse, a finger and the keyboard, and a time engine (a time axis, repeating rules, time zones). On them: a Calendar with day, week, month and year views and events and notes you drag and resize, a resource timeline for work schedules (people, rooms), and a Kanban board. Then, as apps need them: Gantt, a picker of free time slots, and on the DataTable core an editable DataGrid, a tree grid and a pivot table. |
+| Flagship components | Components few libraries give, or give only for a fee, so that 1.0 is strong from its first day. The drag and drop engine and the Kanban board came in 0.9. Next, a time engine of our own (a time axis, repeating rules, time zones), and on it and the drag and drop engine: a Calendar with day, week, month and year views and events and notes you drag and resize, and a resource timeline for work schedules (people, rooms). Then, as apps need them: Gantt, a picker of free time slots, and on the DataTable core an editable DataGrid, a tree grid and a pivot table. |
 | Checks by hand | VoiceOver and NVDA on every component. |
 | Release candidate | The API as it will be in 1.0, used every day in real apps. |
 

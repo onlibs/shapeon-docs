@@ -61,6 +61,8 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Timer](https://shapeon.onlibs.dev/components/timer) | `timer` | A countdown or a stopwatch. |
 | [Carousel](https://shapeon.onlibs.dev/components/carousel) | `carousel` | Slides that scroll: banners, cards, the photos of a product. |
 | [DataTable](https://shapeon.onlibs.dev/components/data-table) | `data-table` | Rows ordered, searched, filtered and on pages. |
+| [SortableList](https://shapeon.onlibs.dev/components/sortable-list) | `sortable-list` | A list put in order by hand: dragged, or moved with the keys. |
+| [Kanban](https://shapeon.onlibs.dev/components/kanban) | `kanban` | A board of columns with cards, moved by hand or with the keys. |
 
 ## Looks
 
